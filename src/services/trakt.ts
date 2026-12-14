@@ -5,7 +5,6 @@ import { sql_peel, type SQLBigInt, type SQLPeeledType } from '../utils/sql'
 const TRAKT_API = 'https://api.trakt.tv'
 const TRAKT_AUTH_API = 'https://auth.trakt.tv'
 
-type RecRequired<A> = { readonly __type: A, readonly __required: true }
 
 export type TraktId = SQLBigInt & { readonly __trakt_id: true }
 
@@ -22,7 +21,7 @@ interface TraktIds {
   "slug": string,
   "tmdb": number | null,
   "tvdb": number | null,
-  "trakt": RecRequired<TraktId>,
+  "trakt": TraktId,
 }
 
 interface ShowV0 {
@@ -45,13 +44,7 @@ interface ShowV0 {
 //when trakt changes its data, we need this
 //type ShowV1 = ShowV0
 
-type RecursiveOptional<T> = {
-  [K in keyof T]?: T[K] extends object
-  ? T[K] extends RecRequired<infer S> ? S : RecursiveOptional<T[K]>
-  : T[K];
-};
-
-export type Show = RecursiveOptional<ShowV0> /* | RecursiveOptional<ShowV1> */
+export type Show = ShowV0 /* | ShowV1 */
 
 
 interface MovieV0 {
@@ -63,14 +56,14 @@ interface MovieV0 {
   "released"?: string | undefined
 }
 
-export type Movie = RecursiveOptional<MovieV0> /* | RecursiveOptional<MovieV1> */
+export type Movie = MovieV0 /* | MovieV1 */
 
 
-export async function fetchTraktCalendar(
+export async function fetchTraktCalendar<T extends "shows" | "movies">(
   token: string,
-  type: 'shows' | 'movies',
+  type: T,
   days: number
-): Promise<typeof type extends "shows" ? Show[] : Movie[]> {
+): Promise<T extends "shows" ? Show[] : Movie[]> {
 
   if (!process.env.TRAKT_CLIENT_ID) {
     throw new Error("Missing TRAKT_CLIENT_ID")

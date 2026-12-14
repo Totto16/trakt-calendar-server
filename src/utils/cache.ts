@@ -166,23 +166,23 @@ export async function extendEntries(originalShows: Show[], originalMovies: Movie
     { // setup needed ids
 
         for (const show of originalShows) {
-            if (show.show?.ids?.trakt) {
-                need["show"].add(sql_peel(show.show?.ids?.trakt))
-            }
-            if (show.episode?.ids?.trakt && show.show?.ids?.trakt) {
-                need["episode"].add(sql_peel(show.episode?.ids?.trakt))
-                episodesMap.set(sql_peel(show.episode?.ids?.trakt), {
-                    show_id: show.show?.ids?.trakt,
-                    season: show.episode.season!,
-                    episode: show.episode.number!,
-                })
-            }
+
+            need["show"].add(sql_peel(show.show.ids.trakt))
+
+
+            need["episode"].add(sql_peel(show.episode.ids.trakt))
+            episodesMap.set(sql_peel(show.episode.ids.trakt), {
+                show_id: show.show.ids.trakt,
+                season: show.episode.season,
+                episode: show.episode.number,
+            })
+
 
 
         }
 
         for (const movie of originalMovies) {
-            if (movie.movie?.ids?.trakt) {
+            if (movie.movie.ids.trakt) {
                 need["movie"].add(sql_peel(movie.movie?.ids?.trakt))
             }
         }
@@ -276,6 +276,9 @@ export async function extendEntries(originalShows: Show[], originalMovies: Movie
     const movies: AnyMovie[] = []
 
     {// setup the final lists
+
+
+
 
     }
 

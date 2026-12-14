@@ -17,8 +17,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
         }
 
         const [shows, movies] = await Promise.all<[Promise<Show[]>, Promise<Movie[]>]>([
-            fetchTraktCalendar(token, 'shows', numDays),
-            fetchTraktCalendar(token, 'movies', numDays),
+            fetchTraktCalendar<"shows">(token, 'shows', numDays),
+            fetchTraktCalendar<"movies">(token, 'movies', numDays),
         ])
 
         const ics = generateCalendar(shows, movies)
