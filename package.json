@@ -9,7 +9,8 @@
     "build:compile": "tsc",
     "build:static": "node dist/src/cli/static.js",
     "build": "npm run build:compile && npm run build:db && npm run build:static",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
   },
   "keywords": [],
   "author": "",
