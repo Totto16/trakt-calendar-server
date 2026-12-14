@@ -8,8 +8,8 @@ import { sql_peel } from "./sql";
 
 function getUserFilenames(user: User) {
     return {
-        episodesFile: `user_${sql_peel(user.user_id)}/episodes.json`,
-        moviesFile: `user_${sql_peel(user.user_id)}/movies.json`,
+        episodesFile: `users/by_id/${sql_peel(user.user_id)}/episodes.json`,
+        moviesFile: `users/by_id/${sql_peel(user.user_id)}/movies.json`,
     }
 }
 
