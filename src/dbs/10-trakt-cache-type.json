@@ -1,0 +1,4 @@
+{
+    "when": "exists_type",
+    "type": "trakt_type"
+}

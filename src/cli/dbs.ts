@@ -1,8 +1,22 @@
 import path from "node:path"
 import { getDb } from "../utils/db";
 import { readdir, readFile } from "node:fs/promises";
+import fs from "node:fs"
 import dotenv from 'dotenv'
 
+
+interface FileWithContent {
+    needed: boolean
+    content: string
+}
+
+
+type MigrationExistsType = {
+    "when": "exists_type",
+    "type": string
+}
+
+type Migration = MigrationExistsType
 
 async function main(): Promise<void> {
 
@@ -16,16 +30,57 @@ async function main(): Promise<void> {
         .filter((file) => file.endsWith(".sql"))
         .sort();
 
-    const contents = await Promise.all(files.map(async (file) => {
-        return readFile(
+    const contents: FileWithContent[] = await Promise.all(files.map(async (file): Promise<FileWithContent> => {
+        const content = await readFile(
             path.join(sqlDir, file),
             "utf8"
         );
+
+
+
+        const name = path.basename(file, path.extname(file))
+
+        const migrationFile = path.join(sqlDir, `${name}.json`)
+
+        let needed = true
+
+        if (fs.existsSync(migrationFile)) {
+            const c = await readFile(migrationFile, "utf-8")
+            const migrationCondition: Migration = JSON.parse(c) as Migration
+
+            if (migrationCondition.when == "exists_type") {
+
+                const res = await sql`SELECT EXISTS (
+    SELECT 1
+    FROM pg_type
+    WHERE typname = ${migrationCondition.type}
+);`;
+
+                if (res.length != 1) {
+                    throw new Error("Invalid exists query")
+                }
+
+                if (res[0].exists) {
+                    needed = false;
+                }
+
+            }
+
+        }
+
+
+        return { content, needed }
+
     }))
 
 
-    await sql.transaction(contents.map(c =>
-        sql.query(c)
+    await sql.transaction(contents.map((file: FileWithContent) => {
+        if (!file.needed) {
+            return sql`SELECT 1;`;
+        }
+
+        return sql.query(file.content)
+    }
     ))
 
 }
