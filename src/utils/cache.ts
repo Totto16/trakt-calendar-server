@@ -6,21 +6,21 @@ import { getCurrentToken } from "./fetch"
 import { sql_bigint, sql_enum, sql_peel, SQLPeeledType } from "./sql"
 
 
-async function getCachedEntries<T extends TraktType>(type: T, ids: Set<SQLPeeledType<TraktId>>): Promise<Map<SQLPeeledType<TraktId>, SummaryFor<T> | null>> {
+async function getCachedEntries<T extends TraktType>(type: T, ids: Set<SQLPeeledType<TraktId>>): Promise<Map<SQLPeeledType<TraktId>, SummaryFor<T>>> {
 
     const entries = await getCacheEntries([...ids].map(id => sql_bigint(id)), sql_enum(type))
 
-    const entriesMap = new Map<SQLPeeledType<TraktId>, TraktCache | null>(
+    const entriesMap = new Map<SQLPeeledType<TraktId>, TraktCache>(
         entries.map(entry => [sql_peel(entry.trakt_id), entry])
     );
 
-    const resultMap = new Map<SQLPeeledType<TraktId>, SummaryFor<T> | null>();
+    const resultMap = new Map<SQLPeeledType<TraktId>, SummaryFor<T>>();
 
     const promises: Promise<void>[] = []
 
     for (const id of ids) {
         const entry = entriesMap.get(id)
-        if (entry !== null && entry !== undefined) {
+        if (entry) {
             promises.push((async (): Promise<void> => {
                 await getTraktCacheEntryFor<T>(type, sql_peel(entry.cache_id))
             })())
@@ -67,8 +67,8 @@ async function fillEntries<T extends TraktType>(user: User, type: T, ids: Set<SQ
                 for (const id of ids) {
                     const token = await getCurrentToken(user, false)
                     const trakt_id = to_trakt_id(id)
-                    const summary = await getSummaryShow(token, trakt_id) as SummaryFor<T>
-                    const canProceed = await Promise.all([options.callback(trakt_id, summary), addTraktCacheEntryFor(type, trakt_id, summary)])
+                    const summary = await getSummaryShow(token, trakt_id)
+                    const canProceed = await Promise.all([(options as FillOptions<TraktType.show>).callback(trakt_id, summary), addTraktCacheEntryFor<TraktType.show>(type, trakt_id, summary)])
                     if (!canProceed) {
                         return false
                     }
@@ -86,8 +86,8 @@ async function fillEntries<T extends TraktType>(user: User, type: T, ids: Set<SQ
                         throw new Error("Invalid get of episode")
                     }
 
-                    const summary = await getSummaryEpisode(token, entry.show_id, entry.season, entry.episode) as SummaryFor<T>
-                    const canProceed = await Promise.all([options.callback(trakt_id, summary), addTraktCacheEntryFor(type, trakt_id, summary)])
+                    const summary = await getSummaryEpisode(token, entry.show_id, entry.season, entry.episode)
+                    const canProceed = await Promise.all([(options as FillOptions<TraktType.episode>).callback(trakt_id, summary), addTraktCacheEntryFor<TraktType.episode>(type, trakt_id, summary)])
                     if (!canProceed) {
                         return false
                     }
@@ -98,8 +98,8 @@ async function fillEntries<T extends TraktType>(user: User, type: T, ids: Set<SQ
                 for (const id of ids) {
                     const token = await getCurrentToken(user, false)
                     const trakt_id = to_trakt_id(id)
-                    const summary = await getSummaryMovie(token, trakt_id) as SummaryFor<T>
-                    const canProceed = await Promise.all([options.callback(trakt_id, summary), addTraktCacheEntryFor(type, trakt_id, summary)])
+                    const summary = await getSummaryMovie(token, trakt_id)
+                    const canProceed = await Promise.all([(options as FillOptions<TraktType.movie>).callback(trakt_id, summary), addTraktCacheEntryFor<TraktType.movie>(type, trakt_id, summary)])
                     if (!canProceed) {
                         return false
                     }
@@ -189,7 +189,7 @@ export async function extendEntries(originalShows: Show[], originalMovies: Movie
 
     // get already cached entries
 
-    const [cachedShows, cachedEpisodes, cachedMovies]: [Map<number | bigint, ShowSummary | null>, Map<number | bigint, EpisodeSummary | null>, Map<number | bigint, MovieSummary | null>] = await Promise.all([getCachedEntries<TraktType.show>(TraktType.show, need["show"]), getCachedEntries<TraktType.episode>(TraktType.episode, need["episode"]), getCachedEntries<TraktType.movie>(TraktType.movie, need["movie"])])
+    const [cachedShows, cachedEpisodes, cachedMovies]: [Map<number | bigint, ShowSummary>, Map<number | bigint, EpisodeSummary>, Map<number | bigint, MovieSummary>] = await Promise.all([getCachedEntries<TraktType.show>(TraktType.show, need["show"]), getCachedEntries<TraktType.episode>(TraktType.episode, need["episode"]), getCachedEntries<TraktType.movie>(TraktType.movie, need["movie"])])
 
 
     { // update needed entries, remove the ones we got
@@ -227,19 +227,19 @@ export async function extendEntries(originalShows: Show[], originalMovies: Movie
         //TODO: maybe use batches?
         for (const type of [TraktType.show, TraktType.episode, TraktType.movie]) {
 
-            const callback = async (id: TraktId, entry: ShowSummary | EpisodeSummary | MovieSummary): Promise<boolean> => {
+            const callback = async <T extends TraktType>(id: TraktId, entry: SummaryFor<T>): Promise<boolean> => {
 
                 switch (type) {
                     case TraktType.show: {
-                        cachedShows.set(sql_peel(id), entry)
+                        cachedShows.set(sql_peel(id), entry as SummaryFor<TraktType.show>)
                         break;
                     }
                     case TraktType.episode: {
-                        cachedEpisodes.set(sql_peel(id), entry)
+                        cachedEpisodes.set(sql_peel(id), entry as SummaryFor<TraktType.episode>)
                         break;
                     }
                     case TraktType.movie: {
-                        cachedMovies.set(sql_peel(id), entry)
+                        cachedMovies.set(sql_peel(id), entry as SummaryFor<TraktType.movie>)
                         break;
                     }
                     default: {
