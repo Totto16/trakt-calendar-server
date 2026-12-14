@@ -1,5 +1,5 @@
 // api/ical.ts
-import { getUser } from '../../src/utils/authentication';
+import { getUser } from '../../src/utils/db';
 import { generateCalendar } from '../../src/utils/ical'
 import { getAllEntries } from '../../src/utils/blob'
 import type { VercelRequest, VercelResponse } from "@vercel/node";

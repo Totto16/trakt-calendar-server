@@ -1,7 +1,7 @@
 // api/user.ts
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { createCodeVerifier, getCodeChallenge, getConnectUserUrl } from "../../../src/services/trakt";
-import { addAuthState } from "../../../src/utils/authentication";
+import { addAuthState } from "../../../src/utils/db";
 
 
 

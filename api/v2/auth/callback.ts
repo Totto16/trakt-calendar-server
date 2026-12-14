@@ -1,6 +1,6 @@
 // api/user.ts
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { addUser, deleteState, getAuthState } from "../../../src/utils/authentication";
+import { addUser, deleteState, getAuthState } from "../../../src/utils/db";
 import { getTokenFromCode, getTraktUserInfo } from "../../../src/services/trakt";
 import { fixDate } from "../../../src/utils/date";
 import { NeonDbError } from "@neondatabase/serverless";

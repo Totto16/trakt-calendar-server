@@ -2,7 +2,7 @@
 
 import { get, put } from "@vercel/blob";
 import type { Movie, Show } from "../services/trakt";
-import type { User } from "./authentication";
+import type { User } from "./db";
 
 function getFilenames(user: User) {
     return {

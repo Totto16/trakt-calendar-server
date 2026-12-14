@@ -1,5 +1,5 @@
 import { fetchTraktCalendar, refreshAccessToken, type Movie, type Show } from "../services/trakt";
-import { updateUser, type User } from "./authentication";
+import { updateUser, type User } from "./db";
 import { addNewEntries } from "./blob";
 import { fixDate } from "./date";
 
@@ -20,7 +20,7 @@ async function getCurrentToken(user: User, force_token_refresh: boolean): Promis
 
     const now = new Date()
 
-    if (force_token_refresh || now.getTime() > user.expires_at) {
+    if (force_token_refresh || now.getTime() > user.expires_at.getTime()) {
         const newUser = await refreshUserToken(user)
         return newUser.access_token
     }

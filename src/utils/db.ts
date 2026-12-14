@@ -1,15 +1,50 @@
 import { neon } from "@neondatabase/serverless";
 
 
-export interface User {
-    user_id: number;
-    secret: string
 
-    "access_token": string
-    "expires_at": number
-    "refresh_token": string
+interface SQLType {
+    __sql: true
+}
 
-    trakt_uuid: string
+interface SQLTypeWithName<T extends string> extends SQLType {
+    __type: T
+}
+
+interface SQLTable<T extends string> extends SQLTypeWithName<"Table"> {
+    name: T
+}
+
+type SQLSerial = number & SQLTypeWithName<"Serial">
+
+type SQLVarChar<T extends number> = string & SQLTypeWithName<"Varchar"> & { amount: T }
+
+type SQLText = string & SQLTypeWithName<"Text">
+
+type SQLDate = Date & SQLTypeWithName<"Date">
+
+type SQLUUID = string & SQLTypeWithName<"UUID">
+
+type SQLTimestampZ = Date & SQLTypeWithName<"TimestampZ">
+
+type StringEnum = Record<string, string>;
+
+type SQLEnum<T extends StringEnum> = T & SQLTypeWithName<"Enum"> & {
+    enum: T
+}
+
+type SQLUnique<T extends SQLType> = T & { __unique: true }
+
+
+
+export interface User extends SQLTable<"User"> {
+    user_id: SQLSerial;
+    secret: SQLVarChar<255>
+
+    "access_token": SQLText
+    "expires_at": SQLDate
+    "refresh_token": SQLText
+
+    trakt_uuid: SQLText
 }
 
 
@@ -93,10 +128,10 @@ RETURNING *;`;
 
 
 
-export interface AuthState {
-    state: string;
-    code_verifier: string
-    created_at: Date
+export interface AuthState extends SQLTable<"AuthState"> {
+    state: SQLUUID;
+    code_verifier: SQLText
+    created_at: SQLTimestampZ
 }
 
 export async function addAuthState(code_verifier: string): Promise<AuthState> {
@@ -154,9 +189,23 @@ export async function deleteState(state: AuthState): Promise<void> {
         state = ${state.state}
     ;`;
 
-
-
 }
+
+// SQL ENUM
+export enum TraktType {
+    'show' = 'show',
+    'episode' = 'episode',
+    'movie' = 'movie'
+}
+
+export interface TraktCache extends SQLTable<"TraktCache"> {
+    trakt_id: SQLText,
+    type: SQLEnum<TraktType>,
+    cache_id: SQLUnique<SQLUUID>,
+    last_updated: SQLTimestampZ
+}
+
+
 
 
 //TODO: maybe use neon auth
