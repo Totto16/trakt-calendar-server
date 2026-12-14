@@ -26,7 +26,7 @@ type SQLUUID = string & SQLTypeWithName<"UUID">
 
 type SQLTimestampZ = Date & SQLTypeWithName<"TimestampZ">
 
-type StringEnum = Record<string, string>;
+type StringEnum = `${string}`;
 
 type SQLEnum<T extends StringEnum> = T & SQLTypeWithName<"Enum"> & {
     enum: T
