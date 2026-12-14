@@ -2,6 +2,7 @@
 import ical, { ICalCategory, ICalEventClass } from "ical-generator"
 import dayjs from "dayjs"
 import { type AnyShow, type AnyMovie, isExtendedShow, isExtendedMovie } from "./cache"
+import { sql_peel } from "./sql"
 
 const COLOR_OLD = "#9e49c3"
 // const COLOR_NEW = "#5135a4"
@@ -33,14 +34,15 @@ export function generateCalendar(shows: AnyShow[], movies: AnyMovie[]): string {
         end: null
       })
 
+      const trakt_id = item.episode.ids?.trakt ? sql_peel(item.episode.ids?.trakt) : undefined
 
-      event.uid(`trakt-show-${item.episode.ids?.trakt}`)
+      event.uid(`trakt-show-${trakt_id}`)
       event.class(ICalEventClass.PRIVATE)
       event.categories([showCategory])
       // event.location()
       // event.organizer()
 
-      event.x("TRAKT-ID", item.episode.ids?.trakt?.toString() ?? "<NONE>")
+      event.x("TRAKT-ID", trakt_id?.toString() ?? "<NONE>")
       event.x("TRAKT-TYPE", "show")
     }
 
@@ -62,14 +64,16 @@ export function generateCalendar(shows: AnyShow[], movies: AnyMovie[]): string {
         end: null
       })
 
+      const trakt_id = item.movie?.ids?.trakt ? sql_peel(item.movie?.ids?.trakt) : undefined
 
-      event.uid(`trakt-movie-${item.movie?.ids?.trakt}`)
+
+      event.uid(`trakt-movie-${trakt_id}`)
       event.class(ICalEventClass.PRIVATE)
       event.categories([movieCategory])
       // event.location()
       // event.organizer()
 
-      event.x("TRAKT-ID", item.movie?.ids?.trakt?.toString() ?? "<NONE>")
+      event.x("TRAKT-ID", trakt_id?.toString() ?? "<NONE>")
       event.x("TRAKT-TYPE", "movie")
     }
 

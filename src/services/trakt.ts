@@ -1,6 +1,6 @@
 // src/services/trakt.ts
 import axios from 'axios'
-import type { SQLBigInt } from '../utils/sql'
+import { sql_peel, type SQLBigInt } from '../utils/sql'
 
 const TRAKT_API = 'https://api.trakt.tv'
 const TRAKT_AUTH_API = 'https://auth.trakt.tv'
@@ -107,7 +107,7 @@ export async function getSummaryMovie(
   }
 
   const response = await axios.get(
-    `${TRAKT_API}/movies/${id}?extended=full`,
+    `${TRAKT_API}/movies/${sql_peel(id)}?extended=full`,
     {
       headers: {
         Authorization: `Bearer ${token}`,  // manual token
@@ -138,7 +138,7 @@ export async function getSummaryShow(
   }
 
   const response = await axios.get(
-    `${TRAKT_API}/shows/${id}?extended=full`,
+    `${TRAKT_API}/shows/${sql_peel(id)}?extended=full`,
     {
       headers: {
         Authorization: `Bearer ${token}`,  // manual token
@@ -162,8 +162,8 @@ export type EpisodeSummary = {
 export async function getSummaryEpisode(
   token: string,
   show_id: TraktId,
-  season_id: string,
-  episode_id: string,
+  season: string,
+  episode: string,
 ): Promise<EpisodeSummary> {
 
   if (!process.env.TRAKT_CLIENT_ID) {
@@ -171,7 +171,7 @@ export async function getSummaryEpisode(
   }
 
   const response = await axios.get(
-    `${TRAKT_API}/shows/${show_id}/seasons/${season_id}/episodes/${episode_id}?extended=full`,
+    `${TRAKT_API}/shows/${sql_peel(show_id)}/seasons/${season}/episodes/${episode}?extended=full`,
     {
       headers: {
         Authorization: `Bearer ${token}`,  // manual token

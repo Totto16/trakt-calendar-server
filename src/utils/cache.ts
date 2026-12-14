@@ -1,7 +1,7 @@
 import type { EpisodeSummary, Movie, MovieSummary, Show, ShowSummary, TraktId } from "../services/trakt"
 import { getTraktCacheEntryFor, type SummaryFor } from "./blob"
 import { getCacheEntries, TraktType, type TraktCache } from "./db"
-import { sql_bigint, sql_enum, sql_peel, SQLPeeledType } from "./sql"
+import { sql_enum, sql_peel, SQLPeeledType } from "./sql"
 
 
 async function getCachedEntries<T extends TraktType>(type: T, ids: Set<TraktId>): Promise<Map<SQLPeeledType<TraktId>, SummaryFor<T> | null>> {
@@ -49,10 +49,12 @@ export type AnyMovie = Movie | ExtendedMovie
 
 
 export function isExtendedShow(show: AnyShow): show is ExtendedShow {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-explicit-any
     return !!((show as any).__extended)
 }
 
 export function isExtendedMovie(movie: AnyMovie): movie is ExtendedMovie {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-explicit-any
     return !!((movie as any).__extended)
 }
 

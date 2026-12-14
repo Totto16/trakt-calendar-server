@@ -59,7 +59,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
 
     await deleteState(auth_state)
 
-    const ical_url = `https://${process.env.HOSTNAME}/api/v2/ical?user_id=${user.user_id}&secret=${user.secret}`
+    const ical_url = `https://${process.env.HOSTNAME}/api/v2/ical?user_id=${sql_peel(user.user_id)}&secret=${sql_peel(user.secret)}`
 
     return res.status(200).send(`Your Trakt Calendar URL is: ${ical_url}`)
 

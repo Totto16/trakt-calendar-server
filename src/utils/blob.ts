@@ -3,12 +3,13 @@
 import { get, put } from "@vercel/blob";
 import type { EpisodeSummary, Movie, MovieSummary, Show, ShowSummary, TraktId } from "../services/trakt";
 import type { TraktType, User } from "./db";
+import { sql_peel } from "./sql";
 
 
 function getUserFilenames(user: User) {
     return {
-        episodesFile: `user_${user.user_id}/episodes.json`,
-        moviesFile: `user_${user.user_id}/movies.json`,
+        episodesFile: `user_${sql_peel(user.user_id)}/episodes.json`,
+        moviesFile: `user_${sql_peel(user.user_id)}/movies.json`,
     }
 }
 
