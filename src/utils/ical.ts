@@ -11,6 +11,9 @@ const COLOR_OLD = "#9e49c3"
 interface ShowData {
   start: Date
   end: Date | null,
+  url: URL | null,
+  network: string | null
+  images: string[] | null
   show: {
     title: string
   },
@@ -34,8 +37,19 @@ function createShowEvent(calendar: ICalCalendar, data: ShowData, showCategory: I
   event.uid(`trakt-show-${data.trakt_id.toString()}`)
   event.class(ICalEventClass.PRIVATE)
   event.categories([showCategory])
-  // event.location()
-  // event.organizer()
+  if (data.network) {
+    event.location(data.network)
+  }
+  if (data.images) {
+    event.attachments(data.images)
+  }
+
+  //TODO: set to the last data get state
+  // event.stamp()
+
+  if (data.url) {
+    event.url(data.url.toString())
+  }
 
   event.x("X-TRAKT-ID", data.trakt_id.toString() ?? "<NONE>")
   event.x("X-TRAKT-TYPE", "show")
@@ -69,6 +83,21 @@ function createMovieEvent(calendar: ICalCalendar, data: MovieData, movieCategory
 }
 
 
+function toURL(str: string): string | null {
+  try {
+    if (str.startsWith("http")) {
+      return (new URL(str)).toString()
+    }
+    return (new URL(`https://${str}`)).toString()
+  } catch (_err) {
+    return null
+  }
+}
+
+function isNull<T>(n: T | null): n is null {
+  return n === null
+}
+
 export function generateCalendar(shows: AnyShow[], movies: AnyMovie[]): string {
   const calendar = ical({ name: "Trakt Calendar", timezone: "UTC" })
 
@@ -86,10 +115,25 @@ export function generateCalendar(shows: AnyShow[], movies: AnyMovie[]): string {
 
       const trakt_id = sql_peel(item.original.episode.ids.trakt)
 
+      let images: string[] | null = null
+      if (item.episode.images?.screenshot) {
+        const screenshots: string[] = item.episode.images?.screenshot.map(sc => toURL(sc)).filter<string>(sc => !isNull(sc));
+        images = screenshots
+      }
+
+      let url: URL | null = null
+
+      if (item.episode.ids.slug) {
+        url = new URL(`https://app.trakt.tv/shows/${item.episode.ids.slug}?season=${item.original.episode.season}&view=episode&episode=${item.original.episode.number}`)
+      }
+
       //TODO: add more info
       createShowEvent(calendar, {
         start: dayjs(item.original.first_aired).toDate(),
         end: item.episode.runtime ? dayjs(item.original.first_aired).add(item.episode.runtime, "minutes").toDate() : null,
+        network: item.show.network ? item.show.network : null,
+        images,
+        url,
         episode: {
           season: item.original.episode.season,
           number: item.original.episode.number,
@@ -107,6 +151,9 @@ export function generateCalendar(shows: AnyShow[], movies: AnyMovie[]): string {
       createShowEvent(calendar, {
         start: dayjs(item.first_aired).toDate(),
         end: null,
+        images: null,
+        network: null,
+        url: null,
         episode: {
           season: item.episode.season,
           number: item.episode.number,
