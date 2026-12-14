@@ -20,16 +20,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     }
 
     if (language && typeof language !== 'string') {
-      return res.status(400).send('Invalid language parameter')
+      return res.status(400).send('Invalid days parameter')
     }
 
     const lang = language ?? "en";
 
-    if (isValidLanguage(lang)) {
-      return res.status(400).send('Invalid days parameter')
+    if (!isValidLanguage(lang)) {
+      return res.status(400).send('Invalid language parameter')
     }
-
-
 
     const idNum = Number(user_id)
     if (Number.isNaN(idNum) || idNum <= 0) {
