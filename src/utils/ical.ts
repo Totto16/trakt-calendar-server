@@ -36,8 +36,8 @@ function createShowEvent(calendar: ICalCalendar, data: ShowData, showCategory: I
   // event.location()
   // event.organizer()
 
-  event.x("TRAKT-ID", data.trakt_id.toString() ?? "<NONE>")
-  event.x("TRAKT-TYPE", "show")
+  event.x("X-TRAKT-ID", data.trakt_id.toString() ?? "<NONE>")
+  event.x("X-TRAKT-TYPE", "show")
 }
 
 interface MovieData {
@@ -63,8 +63,8 @@ function createMovieEvent(calendar: ICalCalendar, data: MovieData, movieCategory
   // event.location()
   // event.organizer()
 
-  event.x("TRAKT-ID", data.trakt_id.toString() ?? "<NONE>")
-  event.x("TRAKT-TYPE", "movie")
+  event.x("X-TRAKT-ID", data.trakt_id.toString() ?? "<NONE>")
+  event.x("X-TRAKT-TYPE", "movie")
 }
 
 
@@ -75,8 +75,8 @@ export function generateCalendar(shows: AnyShow[], movies: AnyMovie[]): string {
   // COLOR     Property     RFC 7986 section 5.9. COLOR Property
 
   calendar.color(COLOR_OLD)
-  calendar.x("CALENDAR-COLOR", COLOR_OLD)
-  calendar.x("COLOR", COLOR_OLD)
+  calendar.x("X-CALENDAR-COLOR", COLOR_OLD)
+  calendar.x("X-COLOR", COLOR_OLD)
 
   const showCategory = new ICalCategory({ name: "SHOW" })
 
