@@ -3,6 +3,7 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { deleteState, getAllAuthStates, getAllUsers, type AuthState, type User } from "../../src/utils/db";
 import { refreshDataForUser, type RefreshDataEntry } from "../../src/utils/fetch";
 import { addToDate, type TimeRange } from "../../src/utils/date";
+import { sql_peel } from "../../src/utils/sql";
 
 
 interface RefreshData {
@@ -21,7 +22,7 @@ async function refreshDataForAllUsers(days: number): Promise<RefreshData> {
   const data: RefreshData = {}
 
   for (const [user, d] of result) {
-    data[user.user_id] = d
+    data[sql_peel(user.user_id)] = d
   }
 
   return data
@@ -39,7 +40,7 @@ async function cleanupAuthStates(): Promise<number> {
   const toDelete: AuthState[] = []
 
   for (const authState of authStates) {
-    if (addToDate(authState.created_at, AUTH_STATE_VALID_RANGE).getTime() < now.getTime()) {
+    if (addToDate(sql_peel(authState.created_at), AUTH_STATE_VALID_RANGE).getTime() < now.getTime()) {
       toDelete.push(authState)
     }
   }

@@ -2,13 +2,13 @@ import { fetchTraktCalendar, refreshAccessToken, type Movie, type Show } from ".
 import { updateUser, type User } from "./db";
 import { addNewEntries } from "./blob";
 import { fixDate } from "./date";
-import { sql_timestampZ, sql_text } from "./sql";
+import { sql_timestampZ, sql_text, sql_peel } from "./sql";
 
 async function refreshUserToken(user: User): Promise<User> {
 
     const redirect_url = `https://${process.env.HOSTNAME}/api/v2/auth/callback`
 
-    const result = await refreshAccessToken(user.refresh_token, redirect_url)
+    const result = await refreshAccessToken(sql_peel(user.refresh_token), redirect_url)
 
     const expires_at = new Date(fixDate(result.expires_at))
 
@@ -21,12 +21,12 @@ async function getCurrentToken(user: User, force_token_refresh: boolean): Promis
 
     const now = new Date()
 
-    if (force_token_refresh || now.getTime() > user.expires_at.getTime()) {
+    if (force_token_refresh || now.getTime() > sql_peel(user.expires_at).getTime()) {
         const newUser = await refreshUserToken(user)
-        return newUser.access_token
+        return sql_peel(newUser.access_token)
     }
 
-    return user.access_token;
+    return sql_peel(user.access_token);
 }
 
 export interface RefreshDataEntry {

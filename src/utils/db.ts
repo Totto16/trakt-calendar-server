@@ -1,5 +1,5 @@
 import { neon } from "@neondatabase/serverless";
-import type { SQLChar, SQLDefault, SQLEnum, SQLNotNull, SQLPrimaryKey, SQLSerial, SQLTable, SQLText, SQLTimestampZ, SQLTypeFor, SQLUnique, SQLUUID, SQLVarChar } from "./sql";
+import type { SQLBigInt, SQLChar, SQLDefault, SQLEnum, SQLNotNull, SQLPrimaryKey, SQLSerial, SQLTable, SQLText, SQLTimestampZ, SQLTypeFor, SQLUnique, SQLUUID, SQLVarChar } from "./sql";
 
 
 export interface User extends SQLTable<"User"> {
@@ -48,8 +48,9 @@ export async function getUser(id: SQLTypeFor<User["user_id"]>, secret: SQLTypeFo
 const PUBLIC_SCHEMA = "public"
 
 const USER_TABLE = `${PUBLIC_SCHEMA}.users`
-
 const AUTH_STATE_TABLE = `${PUBLIC_SCHEMA}.auth_state`
+const TRAKT_CACHE_TABLE = `${PUBLIC_SCHEMA}.trakt_cache`
+const TRAKT_TRANSLATE_CACHE_TABLE = `${PUBLIC_SCHEMA}.trakt_translate_cache`
 
 export async function getAllUsers(): Promise<User[]> {
 
@@ -171,7 +172,7 @@ export enum TraktType {
 }
 
 export interface TraktCache extends SQLTable<"TraktCache"> {
-    trakt_id: SQLPrimaryKey<SQLText>,
+    trakt_id: SQLPrimaryKey<SQLBigInt>,
     type: SQLNotNull<SQLEnum<TraktType>>,
     cache_id: SQLNotNull<SQLUnique<SQLUUID>>,
     last_updated: SQLDefault<SQLNotNull<SQLTimestampZ>, "now()">
@@ -179,7 +180,7 @@ export interface TraktCache extends SQLTable<"TraktCache"> {
 
 
 export interface TraktTranslateCache extends SQLTable<"TraktTranslateCache"> {
-    trakt_id: SQLNotNull<SQLText>,
+    trakt_id: SQLNotNull<SQLBigInt>,
     language: SQLNotNull<SQLChar<2>>,
     cache_id: SQLNotNull<SQLUnique<SQLUUID>>,
     last_updated: SQLDefault<SQLNotNull<SQLTimestampZ>, "now()">
@@ -201,6 +202,40 @@ export interface TraktTranslateCache extends SQLTable<"TraktTranslateCache"> {
 
 }
 
+
+export async function getCacheEntry(trakt_id: SQLTypeFor<TraktCache["trakt_id"]>, trakt_type: SQLTypeFor<TraktCache["type"]>): Promise<TraktCache | null> {
+
+    const sql = getDb();
+
+    const data = await sql`SELECT * FROM ${sql.unsafe(TRAKT_CACHE_TABLE)} WHERE
+        trakt_id = ${trakt_id}
+        AND type = ${trakt_type}
+    ;`;
+
+    if (data.length == 0) {
+        return null;
+    }
+
+    if (data.length == 1) {
+        return data[0] as TraktCache;
+    }
+
+    throw new Error("Unreachable, multiple ids")
+}
+
+
+export async function getCacheEntries(trakt_ids: Array<SQLTypeFor<TraktCache["trakt_id"]>>, trakt_type: SQLTypeFor<TraktCache["type"]>): Promise<TraktCache[]> {
+
+    const sql = getDb();
+
+    const data = await sql`SELECT * FROM ${sql.unsafe(TRAKT_CACHE_TABLE)} WHERE
+        trakt_id = ANY(${trakt_ids})
+        AND type = ${trakt_type}
+    ;`;
+
+
+    return data as TraktCache[]
+}
 
 
 

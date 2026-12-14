@@ -1,15 +1,21 @@
 // src/utils/dbs/blob.ts
 
 import { get, put } from "@vercel/blob";
-import type { Movie, Show, TraktId } from "../services/trakt";
-import type { User } from "./db";
+import type { EpisodeSummary, Movie, MovieSummary, Show, ShowSummary, TraktId } from "../services/trakt";
+import type { TraktType, User } from "./db";
 
-function getFilenames(user: User) {
+
+function getUserFilenames(user: User) {
     return {
         episodesFile: `user_${user.user_id}/episodes.json`,
         moviesFile: `user_${user.user_id}/movies.json`,
     }
 }
+
+function getCacheFilename(type: TraktType, cache_id: string): string {
+    return `cache/by_type/${type}/${cache_id}.json`
+}
+
 
 async function getJSONBlobOr<T>(pathname: string, def: T): Promise<T> {
     const result = await get(pathname, { access: "private" })
@@ -53,7 +59,7 @@ async function updateArrayBlob<T>(pathname: string, array: T[], idFn: (entry: T)
 
 export async function getAllEntries(user: User): Promise<[Show[], Movie[]]> {
 
-    const { episodesFile, moviesFile } = getFilenames(user);
+    const { episodesFile, moviesFile } = getUserFilenames(user);
 
     return await Promise.all([
         getJSONBlobOr<Show[]>(episodesFile, []),
@@ -63,7 +69,7 @@ export async function getAllEntries(user: User): Promise<[Show[], Movie[]]> {
 
 
 function getMovieId(movie: Movie): ID | null | undefined {
-    return movie.movie.ids.trakt
+    return movie.movie?.ids?.trakt
 }
 
 function getShowId(show: Show): ID | null | undefined {
@@ -72,7 +78,7 @@ function getShowId(show: Show): ID | null | undefined {
 
 export async function addNewEntries(user: User, entries: [Show[], Movie[]]): Promise<[number, number]> {
     const [shows, movies] = entries
-    const { episodesFile, moviesFile } = getFilenames(user);
+    const { episodesFile, moviesFile } = getUserFilenames(user);
 
     const result = await Promise.all([
         updateArrayBlob<Show>(episodesFile, shows, getShowId),
@@ -80,5 +86,16 @@ export async function addNewEntries(user: User, entries: [Show[], Movie[]]): Pro
     ])
 
     return result
+
+}
+
+export type SummaryFor<T> = T extends TraktType.show ? ShowSummary : T extends TraktType.episode ? EpisodeSummary : T extends TraktType.movie ? MovieSummary : never
+
+
+export async function getTraktCacheEntryFor<T extends TraktType>(type: T, cache_id: string): Promise<SummaryFor<T> | null> {
+
+    const filename = getCacheFilename(type, cache_id)
+
+    return getJSONBlobOr<SummaryFor<T> | null>(filename, null);
 
 }

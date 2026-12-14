@@ -5,7 +5,7 @@ import { getTokenFromCode, getTraktUserInfo } from "../../../src/services/trakt"
 import { fixDate } from "../../../src/utils/date";
 import { NeonDbError } from "@neondatabase/serverless";
 import { AxiosError } from "axios";
-import { sql_cast_var_char, sql_text, sql_timestampZ, sql_uuid, sql_varchar, type SQLVarChar } from "../../../src/utils/sql";
+import { sql_cast_var_char, sql_peel, sql_text, sql_timestampZ, sql_uuid, sql_varchar, type SQLVarChar } from "../../../src/utils/sql";
 
 function getUserSecret(): SQLVarChar<255> {
 
@@ -47,7 +47,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     //TODO: should i use another one?
     const redirect_url = `https://${process.env.HOSTNAME}/api/v2/auth/callback`
 
-    const result = await getTokenFromCode(code, { verifier: auth_state.code_verifier }, redirect_url)
+    const result = await getTokenFromCode(code, { verifier: sql_peel(auth_state.code_verifier) }, redirect_url)
 
     const expires_at = new Date(fixDate(result.expires_at))
 

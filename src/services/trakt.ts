@@ -1,12 +1,13 @@
 // src/services/trakt.ts
 import axios from 'axios'
+import type { SQLBigInt } from '../utils/sql'
 
 const TRAKT_API = 'https://api.trakt.tv'
 const TRAKT_AUTH_API = 'https://auth.trakt.tv'
 
-type NoRecursion<A> = A & { readonly __no_recursion: true }
+type RecRequired<A> = { readonly __type: A, readonly __required: true }
 
-export type TraktId = NoRecursion<number & { readonly __trakt_id: true }>
+export type TraktId = SQLBigInt & { readonly __trakt_id: true }
 
 interface TraktIds {
   "imdb": string | null,
@@ -17,7 +18,7 @@ interface TraktIds {
   "slug": string,
   "tmdb": number | null,
   "tvdb": number | null,
-  "trakt": TraktId,
+  "trakt": RecRequired<TraktId>,
 }
 
 interface ShowV0 {
@@ -42,14 +43,14 @@ interface ShowV0 {
 
 type RecursiveOptional<T> = {
   [K in keyof T]?: T[K] extends object
-  ? T[K] extends NoRecursion<infer S> ? S : RecursiveOptional<T[K]>
+  ? T[K] extends RecRequired<infer S> ? S : RecursiveOptional<T[K]>
   : T[K];
 };
 
 export type Show = RecursiveOptional<ShowV0> /* | RecursiveOptional<ShowV1> */
 
 
-export type Movie = {
+interface MovieV0 {
   "movie": {
     "ids": TraktIds,
     "year": number,
@@ -57,6 +58,9 @@ export type Movie = {
   },
   "released"?: string | undefined
 }
+
+export type Movie = RecursiveOptional<MovieV0> /* | RecursiveOptional<MovieV1> */
+
 
 export async function fetchTraktCalendar(
   token: string,

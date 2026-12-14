@@ -6,6 +6,7 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { refreshDataForUser } from '../../src/utils/fetch';
 import { isValidLanguage } from '../../src/services/trakt';
 import { sql_serial, sql_varchar } from '../../src/utils/sql';
+import { extendEntries } from '../../src/utils/cache';
 
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<VercelResponse> {
   try {
@@ -53,7 +54,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       await refreshDataForUser(user, daysNum, force === "refresh_token")
     }
 
-    const [shows, movies] = await getAllEntries(user)
+    const [originalShows, originalMovies] = await getAllEntries(user)
+
+    const [shows, movies] = await extendEntries(originalShows, originalMovies)
 
     const ics = generateCalendar(shows, movies)
 

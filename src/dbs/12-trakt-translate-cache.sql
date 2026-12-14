@@ -1,5 +1,5 @@
 CREATE TABLE IF NOT EXISTS public.trakt_translate_cache (
-    trakt_id TEXT NOT NULL,
+    trakt_id BIGINT NOT NULL,
     language CHAR(2) NOT NULL,
 
     cache_id UUID NOT NULL UNIQUE,

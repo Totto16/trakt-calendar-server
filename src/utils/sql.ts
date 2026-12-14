@@ -1,77 +1,126 @@
 import type { Expect, Equal } from 'type-testing';
 
-interface SQLType {
+interface SQLTypeRaw {
     readonly __sql: true
 }
 
-interface SQLTypeWithName<T extends string> extends SQLType {
+type SQLType<T, N extends string> = {
+    readonly __name: N
     readonly __type: T
-}
+} & SQLTypeRaw
 
-type SQLTypeAnnotation<A extends SQLType, AN> = A & { __annotation: true } & AN
+type SQLTypeWithAnnotation<T, N extends string, A> = {
+    readonly __name: N
+    readonly __type: T
+    readonly __annotation: A
+} & SQLTypeRaw
 
-export type SQLTypeFor<T extends SQLType> = T extends SQLTypeAnnotation<infer A, infer _B> ? SQLTypeFor<A> : T
 
-export interface SQLTable<T extends string> extends SQLTypeWithName<"Table"> {
+type SQLTypeAnnotation<T extends SQLTypeRaw, AN> = { readonly __type: T, readonly __annotation: true, readonly __sql_annotation: AN } & SQLTypeRaw
+
+export type SQLTypeFor<T extends SQLTypeRaw> = T extends SQLTypeAnnotation<infer A, infer _B> ? SQLTypeFor<A> : T
+
+
+export type SQLPeeledType<T extends SQLTypeRaw> = T extends SQLTypeAnnotation<infer A, infer _B> ? SQLPeeledType<A> : T extends SQLType<infer S, infer _T> ? S : T
+
+
+export type SQLTable<T extends string> = SQLType<{
     readonly __name: T
-}
+}, "Table">
 
-export type SQLSerial = number & SQLTypeWithName<"Serial">
 
-export type SQLVarChar<T extends number> = string & SQLTypeAnnotation<SQLTypeWithName<"Varchar">, { readonly __amount: T }>
+export type SQLSerial = SQLType<number, "Serial">
 
-export type SQLChar<T extends number> = string & SQLTypeAnnotation<SQLTypeWithName<"Char">, { readonly __amount: T }>
+type _p0 = Expect<Equal<SQLPeeledType<SQLSerial>, number>>;
 
-export type SQLText = string & SQLTypeWithName<"Text">
+export type SQLVarChar<T extends number> = SQLTypeWithAnnotation<string, "Varchar", { readonly __char_type: "varchar", readonly __amount: T }>
 
-export type SQLUUID = string & SQLTypeWithName<"UUID">
+type _p1 = Expect<Equal<SQLPeeledType<SQLVarChar<12>>, string>>;
 
-export type SQLTimestampZ = Date & SQLTypeWithName<"TimestampZ">
+export type SQLChar<T extends number> = SQLTypeWithAnnotation<string, "Char", { readonly __char_type: "char", readonly __amount: T }>
+
+type _p2 = Expect<Equal<SQLPeeledType<SQLChar<12>>, string>>;
+
+export type SQLText = SQLType<string, "Text">
+
+type _p3 = Expect<Equal<SQLPeeledType<SQLText>, string>>;
+
+export type SQLUUID = SQLType<string, "UUID">
+
+type _p4 = Expect<Equal<SQLPeeledType<SQLUUID>, string>>;
+
+export type SQLTimestampZ = SQLType<Date, "TimestampZ">
+
+type _p5 = Expect<Equal<SQLPeeledType<SQLTimestampZ>, Date>>;
+
+export type SQLBigInt = SQLType<number | bigint, "BigInt">
+
+type _p6 = Expect<Equal<SQLPeeledType<SQLBigInt>, number | bigint>>;
 
 type StringEnum = `${string}`;
 
-export type SQLEnum<T extends StringEnum> = T & SQLTypeAnnotation<SQLTypeWithName<"Enum">, {
+export type SQLEnum<T extends StringEnum> = SQLTypeWithAnnotation<T, "Enum", {
     readonly __enum: T
 }>
 
-export type SQLUnique<T extends SQLType> = SQLTypeAnnotation<T, { readonly __unique: true }>
+export type SQLUnique<T extends SQLTypeRaw> = SQLTypeAnnotation<T, { readonly __unique: true }>
 
-export type SQLPrimaryKey<T extends SQLType> = SQLTypeAnnotation<SQLNotNull<T>, { readonly __primary_key: true }>
+export type SQLPrimaryKey<T extends SQLTypeRaw> = SQLTypeAnnotation<SQLNotNull<T>, { readonly __primary_key: true }>
 
-export type SQLNotNull<T extends SQLType> = Exclude<T, null>
+export type SQLNotNull<T extends SQLTypeRaw> = Exclude<T, null>
 
-export type SQLNull<T extends SQLType> = T | null
+export type SQLNull<T extends SQLTypeRaw> = T | null
 
-export type SQLDefault<T extends SQLType, D extends string> = SQLTypeAnnotation<T, { readonly __default: true, readonly __default_value: D }>
+export type SQLDefault<T extends SQLTypeRaw, D extends string> = SQLTypeAnnotation<T, { readonly __default: true, readonly __default_value: D }>
 
 
-export function sql_text(str: string): SQLText {
+export function sql_text(str: SQLPeeledType<SQLText>): SQLText {
     // noop
-    return str as SQLText
+    return str as unknown as SQLText
 }
 
 
-export function sql_uuid(uuid: string): SQLUUID {
+export function sql_uuid(uuid: SQLPeeledType<SQLUUID>): SQLUUID {
 
     //TODO
 
-    return uuid as SQLUUID
+    return uuid as unknown as SQLUUID
 
 }
 
-
-export function sql_timestampZ(date: Date): SQLTimestampZ {
+export function sql_bigint(int: SQLPeeledType<SQLBigInt>): SQLBigInt {
 
     //TODO
 
-    return date as SQLTimestampZ
+    return int as unknown as SQLBigInt
 
 }
 
-export function sql_serial(serial: number): SQLSerial {
+export function sql_enum<T extends StringEnum>(value: T): SQLEnum<T> {
+
+    //TODO
+
+    return value as unknown as SQLEnum<T>
+
+}
+
+export function sql_peel<T extends SQLTypeRaw>(value: T): SQLPeeledType<T> {
+    // noop
+    return value as unknown as SQLPeeledType<T>
+}
+
+export function sql_timestampZ(date: SQLPeeledType<SQLTimestampZ>): SQLTimestampZ {
+
+    //TODO
+
+    return date as unknown as SQLTimestampZ
+
+}
+
+export function sql_serial(serial: SQLPeeledType<SQLSerial>): SQLSerial {
 
     // noop
-    return serial as SQLSerial
+    return serial as unknown as SQLSerial
 
 }
 
@@ -124,21 +173,21 @@ type _t1 = Expect<Equal<typeof _t1_v, never>>;
 
 
 
-export function sql_varchar<T extends number>(str: string, len: T): SQLVarChar<T> {
+export function sql_varchar<T extends number>(str: SQLPeeledType<SQLVarChar<T>>, len: T): SQLVarChar<T> {
     if (str.length > len) {
         throw new Error(`Invalid SQL VarChar creation: expected length to be at maximum ${len} but got ${str.length}`)
     }
 
-    return str as SQLVarChar<T>
+    return str as unknown as SQLVarChar<T>
 }
 
 
-export function sql_char<T extends number>(str: string, len: T): SQLVarChar<T> {
+export function sql_char<T extends number>(str: SQLPeeledType<SQLChar<T>>, len: T): SQLChar<T> {
     if (str.length != len) {
         throw new Error(`Invalid SQL Char creation: expected length to be exactly ${len} but got ${str.length}`)
     }
 
-    return str as SQLVarChar<T>
+    return str as unknown as SQLChar<T>
 }
 
 
