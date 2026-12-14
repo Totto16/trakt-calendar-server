@@ -10,7 +10,7 @@ interface SQLTypeWithName<T extends string> extends SQLType {
 
 type SQLTypeAnnotation<A extends SQLType, AN> = A & { __annotation: true } & AN
 
-export type SQLTypeFor<T extends SQLType> = T extends SQLTypeAnnotation<infer A, infer B> ? SQLTypeFor<A> : T
+export type SQLTypeFor<T extends SQLType> = T extends SQLTypeAnnotation<infer A, infer _B> ? SQLTypeFor<A> : T
 
 export interface SQLTable<T extends string> extends SQLTypeWithName<"Table"> {
     readonly __name: T
