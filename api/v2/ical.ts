@@ -5,6 +5,7 @@ import { getAllEntries } from '../../src/utils/blob'
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { refreshDataForUser } from '../../src/utils/fetch';
 import { isValidLanguage } from '../../src/services/trakt';
+import { sql_serial, sql_varchar } from '../../src/utils/sql';
 
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<VercelResponse> {
   try {
@@ -35,7 +36,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       return res.status(400).send('Invalid id parameter')
     }
 
-    const user = await getUser(idNum, secret)
+    const user = await getUser(sql_serial(idNum), sql_varchar<255>(secret, 255))
 
     if (user == null) {
       return res.status(401).send('Invalid credentials')

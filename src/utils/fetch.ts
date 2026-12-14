@@ -2,6 +2,7 @@ import { fetchTraktCalendar, refreshAccessToken, type Movie, type Show } from ".
 import { updateUser, type User } from "./db";
 import { addNewEntries } from "./blob";
 import { fixDate } from "./date";
+import { sql_date, sql_text } from "./sql";
 
 async function refreshUserToken(user: User): Promise<User> {
 
@@ -12,7 +13,7 @@ async function refreshUserToken(user: User): Promise<User> {
     const expires_at = new Date(fixDate(result.expires_at))
 
     //NOTE: normal APIs don't update the refresh token, but this APi also updates the refresh_token, so we need to update that token too
-    return await updateUser(user, { access_token: result.access_token, refresh_token: result.refresh_token, expires_at })
+    return await updateUser(user, { access_token: sql_text(result.access_token), refresh_token: sql_text(result.refresh_token), expires_at: sql_date(expires_at) })
 
 }
 

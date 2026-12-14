@@ -1,39 +1,5 @@
 import { neon } from "@neondatabase/serverless";
-
-
-
-interface SQLType {
-    __sql: true
-}
-
-interface SQLTypeWithName<T extends string> extends SQLType {
-    __type: T
-}
-
-interface SQLTable<T extends string> extends SQLTypeWithName<"Table"> {
-    name: T
-}
-
-type SQLSerial = number & SQLTypeWithName<"Serial">
-
-type SQLVarChar<T extends number> = string & SQLTypeWithName<"Varchar"> & { amount: T }
-
-type SQLText = string & SQLTypeWithName<"Text">
-
-type SQLDate = Date & SQLTypeWithName<"Date">
-
-type SQLUUID = string & SQLTypeWithName<"UUID">
-
-type SQLTimestampZ = Date & SQLTypeWithName<"TimestampZ">
-
-type StringEnum = `${string}`;
-
-type SQLEnum<T extends StringEnum> = T & SQLTypeWithName<"Enum"> & {
-    enum: T
-}
-
-type SQLUnique<T extends SQLType> = T & { __unique: true }
-
+import type { SQLDate, SQLEnum, SQLSerial, SQLTable, SQLText, SQLTimestampZ, SQLUnique, SQLUUID, SQLVarChar } from "./sql";
 
 
 export interface User extends SQLTable<"User"> {
@@ -59,7 +25,7 @@ export function getDb() {
 }
 
 
-export async function getUser(id: number, secret: string): Promise<User | null> {
+export async function getUser(id: User["user_id"], secret: User["secret"]): Promise<User | null> {
 
     const sql = getDb();
 
@@ -89,10 +55,10 @@ export async function getAllUsers(): Promise<User[]> {
 }
 
 export interface UserInfo {
-    access_token: (User)["access_token"], expires_at: User["expires_at"], refresh_token: string
+    access_token: User["access_token"], expires_at: User["expires_at"], refresh_token: User["refresh_token"]
 }
 
-export async function addUser(secret: string, info: UserInfo, trakt_uuid: string): Promise<User> {
+export async function addUser(secret: User["secret"], info: UserInfo, trakt_uuid: User["trakt_uuid"]): Promise<User> {
 
     const sql = getDb();
 
@@ -134,7 +100,7 @@ export interface AuthState extends SQLTable<"AuthState"> {
     created_at: SQLTimestampZ
 }
 
-export async function addAuthState(code_verifier: string): Promise<AuthState> {
+export async function addAuthState(code_verifier: AuthState["code_verifier"]): Promise<AuthState> {
 
     const sql = getDb();
 
@@ -152,7 +118,7 @@ RETURNING *;`;
 
 
 
-export async function getAuthState(state: string): Promise<AuthState | null> {
+export async function getAuthState(state: AuthState["state"]): Promise<AuthState | null> {
 
     const sql = getDb();
 

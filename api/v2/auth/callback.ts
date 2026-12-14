@@ -5,19 +5,20 @@ import { getTokenFromCode, getTraktUserInfo } from "../../../src/services/trakt"
 import { fixDate } from "../../../src/utils/date";
 import { NeonDbError } from "@neondatabase/serverless";
 import { AxiosError } from "axios";
+import { sql_cast_var_char, sql_date, sql_text, sql_uuid, sql_varchar, type SQLVarChar } from "../../../src/utils/sql";
 
-function getUserSecret(): string {
+function getUserSecret(): SQLVarChar<255> {
 
-  function generateRandomString(length: number) {
+  function generateRandomString<T extends number>(length: T): SQLVarChar<T> {
     const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
     const randomValues = crypto.getRandomValues(new Uint8Array(length));
 
-    return Array.from(randomValues, value => chars[value % chars.length]).join("");
+    return sql_varchar<T>(Array.from(randomValues, value => chars[value % chars.length]).join(""), length);
   }
 
   const secret = generateRandomString(16);
 
-  return secret
+  return sql_cast_var_char(secret)
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<VercelResponse> {
@@ -38,7 +39,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     }
 
 
-    const auth_state = await getAuthState(state)
+    const auth_state = await getAuthState(sql_uuid(state))
     if (auth_state == null) {
       return res.status(401).send("Invalid state, this means this url was called twice, as the state is not valid anymore")
     }
@@ -54,7 +55,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
 
     const trakt_user = await getTraktUserInfo(result.access_token)
 
-    const user = await addUser(user_secret, { access_token: result.access_token, refresh_token: result.refresh_token, expires_at }, trakt_user.user.ids.uuid)
+    const user = await addUser(user_secret, { access_token: sql_text(result.access_token), refresh_token: sql_text(result.refresh_token), expires_at: sql_date(expires_at) }, sql_text(trakt_user.user.ids.uuid))
 
     await deleteState(auth_state)
 

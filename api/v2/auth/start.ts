@@ -2,6 +2,7 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { createCodeVerifier, getCodeChallenge, getConnectUserUrl } from "../../../src/services/trakt";
 import { addAuthState } from "../../../src/utils/db";
+import { sql_text } from "../../../src/utils/sql";
 
 
 
@@ -18,7 +19,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
 
     const redirect_url = `https://${process.env.HOSTNAME}/api/v2/auth/callback`
 
-    const state = await addAuthState(code_verifier.verifier)
+    const state = await addAuthState(sql_text(code_verifier.verifier))
 
     const url = getConnectUserUrl(code_challenge, redirect_url, state.state)
 
