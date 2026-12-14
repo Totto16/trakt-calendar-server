@@ -215,7 +215,7 @@ export async function extendEntries(originalShows: Show[], originalMovies: Movie
     }
 
 
-    // TODO: decide based on attributes when to refresh teh cache and based on the last_updated timestamp! 
+    // TODO: decide based on attributes when to refresh the cache (e.g. number of episodes changed, see all present attributes in the normal info from the calendar) and based on the last_updated timestamp! 
 
 
     {

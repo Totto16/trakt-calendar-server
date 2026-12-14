@@ -80,26 +80,28 @@ export function sql_text(str: SQLPeeledType<SQLText>): SQLText {
 }
 
 
+function isUUID(value: string): boolean {
+    return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+}
+
 export function sql_uuid(uuid: SQLPeeledType<SQLUUID>): SQLUUID {
 
-    //TODO
+    if (!isUUID(uuid)) {
+        throw new Error(`Invalid SQL UUID creation: ${uuid} is an invalid uuid`)
+    }
 
     return uuid as unknown as SQLUUID
 
 }
 
 export function sql_bigint(int: SQLPeeledType<SQLBigInt>): SQLBigInt {
-
-    //TODO
-
+    // noop
     return int as unknown as SQLBigInt
 
 }
 
 export function sql_enum<T extends StringEnum>(value: T): SQLEnum<T> {
-
-    //TODO
-
+    // noop
     return value as unknown as SQLEnum<T>
 
 }
@@ -110,9 +112,7 @@ export function sql_peel<T extends SQLTypeRaw>(value: T): SQLPeeledType<T> {
 }
 
 export function sql_timestampZ(date: SQLPeeledType<SQLTimestampZ>): SQLTimestampZ {
-
-    //TODO
-
+    // noop
     return date as unknown as SQLTimestampZ
 
 }
