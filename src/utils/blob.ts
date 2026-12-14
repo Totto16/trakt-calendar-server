@@ -70,11 +70,11 @@ export async function getAllEntries(user: User): Promise<[Show[], Movie[]]> {
 
 
 function getMovieId(movie: Movie): ID | null | undefined {
-    return movie.movie?.ids?.trakt
+    return movie.movie.ids.trakt
 }
 
 function getShowId(show: Show): ID | null | undefined {
-    return show.episode?.ids?.trakt
+    return show.episode.ids.trakt
 }
 
 export async function addNewEntries(user: User, entries: [Show[], Movie[]]): Promise<[number, number]> {

@@ -29,12 +29,12 @@ export function generateCalendar(shows: AnyShow[], movies: AnyMovie[]): string {
 
       const event = calendar.createEvent({
         start: dayjs(item.first_aired).toDate(),
-        summary: `${item.show?.title} S${item.episode.season!.toString().padStart(2, "0")}E${item.episode.number!.toString().padStart(2, "0")}`,
+        summary: `${item.show.title} S${item.episode.season.toString().padStart(2, "0")}E${item.episode.number.toString().padStart(2, "0")}`,
         description: item.episode.title ?? "",
         end: null
       })
 
-      const trakt_id = item.episode.ids?.trakt ? sql_peel(item.episode.ids?.trakt) : undefined
+      const trakt_id = sql_peel(item.episode.ids.trakt)
 
       event.uid(`trakt-show-${trakt_id}`)
       event.class(ICalEventClass.PRIVATE)
@@ -42,7 +42,7 @@ export function generateCalendar(shows: AnyShow[], movies: AnyMovie[]): string {
       // event.location()
       // event.organizer()
 
-      event.x("TRAKT-ID", trakt_id?.toString() ?? "<NONE>")
+      event.x("TRAKT-ID", trakt_id.toString() ?? "<NONE>")
       event.x("TRAKT-TYPE", "show")
     }
 
@@ -60,11 +60,11 @@ export function generateCalendar(shows: AnyShow[], movies: AnyMovie[]): string {
 
       const event = calendar.createEvent({
         start: dayjs(item.released).toDate(),
-        summary: item.movie?.title ?? "",
+        summary: item.movie.title,
         end: null
       })
 
-      const trakt_id = item.movie?.ids?.trakt ? sql_peel(item.movie?.ids?.trakt) : undefined
+      const trakt_id = sql_peel(item.movie.ids.trakt)
 
 
       event.uid(`trakt-movie-${trakt_id}`)
@@ -73,7 +73,7 @@ export function generateCalendar(shows: AnyShow[], movies: AnyMovie[]): string {
       // event.location()
       // event.organizer()
 
-      event.x("TRAKT-ID", trakt_id?.toString() ?? "<NONE>")
+      event.x("TRAKT-ID", trakt_id.toString() ?? "<NONE>")
       event.x("TRAKT-TYPE", "movie")
     }
 

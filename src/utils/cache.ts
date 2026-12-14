@@ -182,9 +182,8 @@ export async function extendEntries(originalShows: Show[], originalMovies: Movie
         }
 
         for (const movie of originalMovies) {
-            if (movie.movie.ids.trakt) {
-                need["movie"].add(sql_peel(movie.movie?.ids?.trakt))
-            }
+            need["movie"].add(sql_peel(movie.movie.ids.trakt))
+
         }
     }
 
