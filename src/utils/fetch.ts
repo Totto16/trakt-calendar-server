@@ -28,12 +28,12 @@ async function getCurrentToken(user: User, force_token_refresh: boolean): Promis
     return user.access_token;
 }
 
-export interface DataEntry {
+export interface RefreshDataEntry {
     shows: number,
     movies: number
 }
 
-export async function refreshDataForUser(user: User, days: number, force_token_refresh: boolean = false): Promise<DataEntry> {
+export async function refreshDataForUser(user: User, days: number, force_token_refresh: boolean = false): Promise<RefreshDataEntry> {
 
     const token = await getCurrentToken(user, force_token_refresh)
 

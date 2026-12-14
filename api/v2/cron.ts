@@ -1,29 +1,58 @@
 // api/cron.ts
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { getAllUsers, type User } from "../../src/utils/authentication";
-import { refreshDataForUser, type DataEntry } from "../../src/utils/fetch";
+import { deleteState, getAllAuthStates, getAllUsers, type AuthState, type User } from "../../src/utils/authentication";
+import { refreshDataForUser, type RefreshDataEntry } from "../../src/utils/fetch";
+import { addToDate, type TimeRange } from "../../src/utils/date";
 
 
-interface Data {
-  [key: string]: DataEntry
+interface RefreshData {
+  [key: number]: RefreshDataEntry
 }
 
-async function refreshDataForAllUsers(days: number): Promise<Data> {
+async function refreshDataForAllUsers(days: number): Promise<RefreshData> {
 
   const users = await getAllUsers()
 
-  const result: [User, DataEntry][] = await Promise.all(users.map(async (user): Promise<[User, DataEntry]> => {
+  const result: [User, RefreshDataEntry][] = await Promise.all(users.map(async (user): Promise<[User, RefreshDataEntry]> => {
     const data = await refreshDataForUser(user, days);
     return [user, data]
   }))
 
-  const data: Data = {}
+  const data: RefreshData = {}
 
   for (const [user, d] of result) {
     data[user.user_id] = d
   }
 
   return data
+}
+
+
+const AUTH_STATE_VALID_RANGE: TimeRange = { range: "min", amount: 5 }
+
+async function cleanupAuthStates(): Promise<number> {
+
+  const authStates = await getAllAuthStates()
+
+  const now = new Date()
+
+  const toDelete: AuthState[] = []
+
+  for (const authState of authStates) {
+    if (addToDate(authState.created_at, AUTH_STATE_VALID_RANGE).getTime() < now.getTime()) {
+      toDelete.push(authState)
+    }
+  }
+
+  await Promise.all(toDelete.map(del => deleteState(del)))
+
+  return toDelete.length
+
+}
+
+interface CronJob<T> {
+  promise: Promise<T>
+  name: string
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<VercelResponse> {
@@ -33,7 +62,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       throw new Error("Missing CRON_SECRET")
     }
 
-
     const authHeader = req.headers.authorization;
     const cronSecret = process.env.CRON_SECRET;
 
@@ -41,18 +69,34 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       return res.status(401).send('Unauthorized');
     }
 
-
     const { days = '30' } = req.query
-
 
     const daysNum = Number(days)
     if (Number.isNaN(daysNum) || daysNum <= 0) {
       return res.status(400).send('Invalid days parameter')
     }
 
-    const data = await refreshDataForAllUsers(daysNum)
+    const refreshDataCronJob: CronJob<RefreshData> = {
+      name: "refresh_data",
+      promise: refreshDataForAllUsers(daysNum)
+    }
 
-    res.setHeader('Content-Type', 'text/calendar; charset=utf-8')
+    const cleanupAuthStatesCronJob: CronJob<number> = {
+      name: "refresh_data",
+      promise: cleanupAuthStates()
+    }
+
+    const cronjobs: CronJob<unknown>[] = [refreshDataCronJob, cleanupAuthStatesCronJob]
+
+    const promise_data: unknown[] = await Promise.all(cronjobs.map(cronjob => cronjob.promise))
+
+    const data: Record<string, unknown> = {}
+
+    for (let i = 0; i < cronjobs.length; ++i) {
+      data[cronjobs[i].name] = promise_data[i]
+    }
+
+    res.setHeader('Content-Type', 'application/json; charset=utf-8')
     return res.status(200).send(data)
   } catch (err) {
     console.error(err)
@@ -60,6 +104,3 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     return res.status(500).send('Internal Server Error')
   }
 }
-
-
-//TODO: somehow we need to delete old aut state in some itervals, if a user doesn't finish the state, the code expires after 5 minutes!
