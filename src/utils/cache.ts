@@ -144,13 +144,11 @@ export type AnyMovie = Movie | ExtendedMovie
 
 
 export function isExtendedShow(show: AnyShow): show is ExtendedShow {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-explicit-any
-    return !!((show as any).__extended)
+    return !!((show as { __extended?: boolean }).__extended)
 }
 
 export function isExtendedMovie(movie: AnyMovie): movie is ExtendedMovie {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-explicit-any
-    return !!((movie as any).__extended)
+    return !!((movie as { __extended?: boolean }).__extended)
 }
 
 export type ExtendOptions = {
