@@ -29,7 +29,7 @@ export async function getUser(id: User["user_id"], secret: User["secret"]): Prom
 
     const sql = getDb();
 
-    const data = await sql`SELECT * FROM users WHERE
+    const data = await sql`SELECT * FROM ${sql.unsafe(USER_TABLE)} WHERE
         user_id = ${id}
         AND secret = ${secret}
     ;`;
@@ -45,11 +45,17 @@ export async function getUser(id: User["user_id"], secret: User["secret"]): Prom
     throw new Error("Unreachable, multiple ids")
 }
 
+const PUBLIC_SCHEMA = "public"
+
+const USER_TABLE = `${PUBLIC_SCHEMA}.users`
+
+const AUTH_STATE_TABLE = `${PUBLIC_SCHEMA}.auth_state`
+
 export async function getAllUsers(): Promise<User[]> {
 
     const sql = getDb();
 
-    const data = await sql`SELECT * FROM users;`;
+    const data = await sql`SELECT * FROM ${sql.unsafe(USER_TABLE)};`;
 
     return data as User[]
 }
@@ -62,7 +68,7 @@ export async function addUser(secret: User["secret"], info: UserInfo, trakt_uuid
 
     const sql = getDb();
 
-    const data = await sql`INSERT INTO users (secret, access_token, expires_at, refresh_token, trakt_uuid)
+    const data = await sql`INSERT INTO ${sql.unsafe(USER_TABLE)} (secret, access_token, expires_at, refresh_token, trakt_uuid)
 VALUES
     (${secret}, ${info.access_token}, ${info.expires_at}, ${info.refresh_token}, ${trakt_uuid})
 RETURNING *;`;
@@ -78,7 +84,7 @@ export async function updateUser(user: User, info: UserInfo): Promise<User> {
 
     const sql = getDb();
 
-    const data = await sql`UPDATE users
+    const data = await sql`UPDATE ${sql.unsafe(USER_TABLE)}
 SET access_token = ${info.access_token},
     refresh_token = ${info.refresh_token},
     expires_at = ${info.expires_at}
@@ -104,7 +110,7 @@ export async function addAuthState(code_verifier: AuthState["code_verifier"]): P
 
     const sql = getDb();
 
-    const data = await sql`INSERT INTO auth_state (code_verifier)
+    const data = await sql`INSERT INTO ${sql.unsafe(AUTH_STATE_TABLE)} (code_verifier)
 VALUES
     (${code_verifier})
 RETURNING *;`;
@@ -122,7 +128,7 @@ export async function getAuthState(state: AuthState["state"]): Promise<AuthState
 
     const sql = getDb();
 
-    const data = await sql`SELECT * FROM auth_state WHERE
+    const data = await sql`SELECT * FROM ${sql.unsafe(AUTH_STATE_TABLE)} WHERE
         state = ${state}
     ;`;
 
@@ -141,7 +147,7 @@ export async function getAllAuthStates(): Promise<AuthState[]> {
 
     const sql = getDb();
 
-    const data = await sql`SELECT * FROM auth_state;`;
+    const data = await sql`SELECT * FROM ${sql.unsafe(AUTH_STATE_TABLE)};`;
 
     return data as AuthState[]
 }
@@ -151,7 +157,7 @@ export async function deleteState(state: AuthState): Promise<void> {
 
     const sql = getDb();
 
-    const _data = await sql`DELETE FROM auth_state WHERE
+    const _data = await sql`DELETE FROM ${sql.unsafe(AUTH_STATE_TABLE)} WHERE
         state = ${state.state}
     ;`;
 
