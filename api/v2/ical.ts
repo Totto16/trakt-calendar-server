@@ -4,10 +4,11 @@ import { generateCalendar } from '../../src/utils/ical'
 import { getAllEntries } from '../../src/utils/blob'
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { refreshDataForUser } from '../../src/utils/fetch';
+import { isValidLanguage } from '../../src/services/trakt';
 
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<VercelResponse> {
   try {
-    const { secret, user_id, force } = req.query
+    const { secret, user_id, force, language } = req.query
 
     if (!secret || typeof secret !== 'string') {
       return res.status(400).send('Missing or invalid secret')
@@ -16,6 +17,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     if (!user_id || (typeof user_id !== 'string' && typeof user_id !== 'number')) {
       return res.status(400).send('Missing or invalid id')
     }
+
+    if (language && typeof language !== 'string') {
+      return res.status(400).send('Invalid language parameter')
+    }
+
+    const lang = language ?? "en";
+
+    if (isValidLanguage(lang)) {
+      return res.status(400).send('Invalid days parameter')
+    }
+
+
 
     const idNum = Number(user_id)
     if (Number.isNaN(idNum) || idNum <= 0) {
