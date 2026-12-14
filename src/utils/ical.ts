@@ -10,6 +10,7 @@ const COLOR_OLD = "#9e49c3"
 
 interface ShowData {
   start: Date
+  end: Date | null,
   show: {
     title: string
   },
@@ -26,7 +27,7 @@ function createShowEvent(calendar: ICalCalendar, data: ShowData, showCategory: I
     start: data.start,
     summary: `${data.show.title} S${data.episode.season.toString().padStart(2, "0")}E${data.episode.number.toString().padStart(2, "0")}`,
     description: data.episode.title,
-    end: null
+    end: data.end
   })
 
 
@@ -88,6 +89,7 @@ export function generateCalendar(shows: AnyShow[], movies: AnyMovie[]): string {
       //TODO: add more info
       createShowEvent(calendar, {
         start: dayjs(item.original.first_aired).toDate(),
+        end: item.episode.runtime ? dayjs(item.original.first_aired).add(item.episode.runtime, "minutes").toDate() : null,
         episode: {
           season: item.original.episode.season,
           number: item.original.episode.number,
@@ -104,6 +106,7 @@ export function generateCalendar(shows: AnyShow[], movies: AnyMovie[]): string {
 
       createShowEvent(calendar, {
         start: dayjs(item.first_aired).toDate(),
+        end: null,
         episode: {
           season: item.episode.season,
           number: item.episode.number,

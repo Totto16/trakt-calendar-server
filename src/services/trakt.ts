@@ -13,12 +13,12 @@ export function to_trakt_id(type: SQLPeeledType<SQLBigInt>): TraktId {
 }
 
 interface TraktIds {
-  "imdb": string | null,
-  "plex": {
+  "imdb"?: string | null,
+  "plex"?: {
     "guid": string | null,
     "slug"?: string
   },
-  "slug": string,
+  "slug"?: string,
   "tmdb": number | null,
   "tvdb": number | null,
   "trakt": TraktId,
@@ -122,7 +122,55 @@ export async function getSummaryMovie(
 }
 
 export type ShowSummary = {
-  todo: number
+  "ids": TraktIds,
+  "airs": {
+    "day": number
+    "time": string,
+    "timezone": string
+  },
+  "year": number,
+  "title": string
+  "votes"?: number,
+  "colors"?: {
+    "poster"?: string[]
+  },
+  "ending"?: null,
+  "genres"?: string[],
+  "images"?: {
+    "logo"?: string[],
+    "thumb"?: string[],
+    "banner"?: string[],
+    "fanart"?: string[],
+    "poster"?: string[],
+    "clearart"?: string[]
+  },
+  "rating"?: number
+  "status"?: string,
+  "country"?: string,
+  "network"?: string,
+  "runtime": number,
+  "tagline"?: string | null,
+  "trailer"?: string,
+  "homepage"?: string,
+  "language": string,
+  "overview": string,
+  "languages": string[],
+  "subgenres": string[],
+  "last_aired": string,
+  "social_ids"?: {
+    "twitter"?: string,
+    "facebook"?: string,
+    "instagram"?: string,
+    "wikipedia"?: string
+  },
+  "updated_at": string,
+  "first_aired": string,
+  "certification": string,
+  "comment_count": number,
+  "total_runtime": number,
+  "aired_episodes"?: number,
+  "original_title"?: string,
+  "available_translations"?: string[]
 }
 
 export async function getSummaryShow(
@@ -153,7 +201,28 @@ export async function getSummaryShow(
 }
 
 export type EpisodeSummary = {
-  todo: number
+  "ids": TraktIds,
+  "title": string,
+  "votes": number,
+  "images"?: {
+    "screenshot"?: string[]
+  },
+  "number": number,
+  "rating"?: number,
+  "season": number,
+  "runtime": number,
+  "overview": string,
+  "released": string,
+  "number_abs"?: number,
+  "updated_at": string,
+  "first_aired": string,
+  "episode_type"?: string,
+  "after_credits"?: boolean,
+  "comment_count": number,
+  "during_credits"?: boolean,
+  "original_title"?: string,
+  "available_translations": string[],
+  "effective_release_date": string
 }
 
 export async function getSummaryEpisode(
