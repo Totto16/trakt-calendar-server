@@ -1,5 +1,5 @@
 import { neon } from "@neondatabase/serverless";
-import type { SQLDate, SQLEnum, SQLSerial, SQLTable, SQLText, SQLTimestampZ, SQLUnique, SQLUUID, SQLVarChar } from "./sql";
+import type { SQLEnum, SQLSerial, SQLTable, SQLText, SQLTimestampZ, SQLUnique, SQLUUID, SQLVarChar } from "./sql";
 
 
 export interface User extends SQLTable<"User"> {
@@ -7,7 +7,7 @@ export interface User extends SQLTable<"User"> {
     secret: SQLVarChar<255>
 
     "access_token": SQLText
-    "expires_at": SQLDate
+    "expires_at": SQLTimestampZ
     "refresh_token": SQLText
 
     trakt_uuid: SQLText

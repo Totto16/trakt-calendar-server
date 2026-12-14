@@ -5,7 +5,7 @@ import { getTokenFromCode, getTraktUserInfo } from "../../../src/services/trakt"
 import { fixDate } from "../../../src/utils/date";
 import { NeonDbError } from "@neondatabase/serverless";
 import { AxiosError } from "axios";
-import { sql_cast_var_char, sql_date, sql_text, sql_uuid, sql_varchar, type SQLVarChar } from "../../../src/utils/sql";
+import { sql_cast_var_char, sql_text, sql_timestampZ, sql_uuid, sql_varchar, type SQLVarChar } from "../../../src/utils/sql";
 
 function getUserSecret(): SQLVarChar<255> {
 
@@ -55,7 +55,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
 
     const trakt_user = await getTraktUserInfo(result.access_token)
 
-    const user = await addUser(user_secret, { access_token: sql_text(result.access_token), refresh_token: sql_text(result.refresh_token), expires_at: sql_date(expires_at) }, sql_text(trakt_user.user.ids.uuid))
+    const user = await addUser(user_secret, { access_token: sql_text(result.access_token), refresh_token: sql_text(result.refresh_token), expires_at: sql_timestampZ(expires_at) }, sql_text(trakt_user.user.ids.uuid))
 
     await deleteState(auth_state)
 

@@ -18,8 +18,6 @@ export type SQLVarChar<T extends number> = string & SQLTypeWithName<"Varchar"> &
 
 export type SQLText = string & SQLTypeWithName<"Text">
 
-export type SQLDate = Date & SQLTypeWithName<"Date">
-
 export type SQLUUID = string & SQLTypeWithName<"UUID">
 
 export type SQLTimestampZ = Date & SQLTypeWithName<"TimestampZ">
@@ -47,11 +45,11 @@ export function sql_uuid(uuid: string): SQLUUID {
 }
 
 
-export function sql_date(date: Date): SQLDate {
+export function sql_timestampZ(date: Date): SQLTimestampZ {
 
     //TODO
 
-    return date as SQLDate
+    return date as SQLTimestampZ
 
 }
 
