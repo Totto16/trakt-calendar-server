@@ -44,7 +44,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       return res.status(401).send("Invalid state, this means this url was called twice, as the state is not valid anymore")
     }
 
-    //TODO: should i use another one?
+    //TODO: should I use another one?
     const redirect_url = `https://${process.env.HOSTNAME}/api/v2/auth/callback`
 
     const result = await getTokenFromCode(code, { verifier: sql_peel(auth_state.code_verifier) }, redirect_url)
@@ -84,3 +84,5 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     return res.status(500).send('Internal Server Error')
   }
 }
+
+export const maxDuration = 30; // This function can run for a maximum of 30 seconds

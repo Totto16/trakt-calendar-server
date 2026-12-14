@@ -5,7 +5,8 @@
         "api/**/*": {
             "regions": [
                 "fra1"
-            ]
+            ],
+            "maxDuration": 300
         }
     },
     "crons": [

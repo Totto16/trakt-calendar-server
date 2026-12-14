@@ -32,3 +32,5 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
         return res.status(500).send('Internal Server Error')
     }
 }
+
+export const maxDuration = 300; // This function can run for a maximum of 300 seconds

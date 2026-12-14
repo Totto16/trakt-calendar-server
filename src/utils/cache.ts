@@ -80,12 +80,12 @@ export async function extendEntries(originalShows: Show[], originalMovies: Movie
         }
     }
 
-
+// get already cached entries
 
     const cachedEntries: [Map<number | bigint, ShowSummary | null>, Map<number | bigint, EpisodeSummary | null>, Map<number | bigint, MovieSummary | null>] = await Promise.all([getCachedEntries<TraktType.show>(TraktType.show, need["show"]), getCachedEntries<TraktType.episode>(TraktType.episode, need["episode"]), getCachedEntries<TraktType.movie>(TraktType.movie, need["movie"])])
 
-
-
+    // setup new cached entries, this is done sequentially
+    await 
 
 
 
