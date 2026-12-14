@@ -96,6 +96,7 @@ RETURNING *;`;
 export interface AuthState {
     state: string;
     code_verifier: string
+    created_at: Date
 }
 
 export async function addAuthState(code_verifier: string): Promise<AuthState> {
@@ -133,6 +134,15 @@ export async function getAuthState(state: string): Promise<AuthState | null> {
     }
 
     throw new Error("Unreachable, multiple states")
+}
+
+export async function getAllAuthStates(): Promise<AuthState[]> {
+
+    const sql = getDb();
+
+    const data = await sql`SELECT * FROM auth_state;`;
+
+    return data as AuthState[]
 }
 
 
