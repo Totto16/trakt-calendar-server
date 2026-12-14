@@ -12,7 +12,7 @@
 
 -- version 2
 CREATE TABLE IF NOT EXISTS public.users (
-    user_id SERIAL PRIMARY KEY,
+    user_id SERIAL PRIMARY KEY NOT NULL,
     secret VARCHAR(255) NOT NULL,
     access_token TEXT NOT NULL,
     expires_at TIMESTAMP WITH TIME ZONE NOT NULL,

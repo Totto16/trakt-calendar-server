@@ -1,16 +1,16 @@
 import { neon } from "@neondatabase/serverless";
-import type { SQLEnum, SQLSerial, SQLTable, SQLText, SQLTimestampZ, SQLUnique, SQLUUID, SQLVarChar } from "./sql";
+import type { SQLChar, SQLDefault, SQLEnum, SQLNotNull, SQLPrimaryKey, SQLSerial, SQLTable, SQLText, SQLTimestampZ, SQLTypeFor, SQLUnique, SQLUUID, SQLVarChar } from "./sql";
 
 
 export interface User extends SQLTable<"User"> {
-    user_id: SQLSerial;
-    secret: SQLVarChar<255>
+    user_id: SQLPrimaryKey<SQLSerial>;
+    secret: SQLNotNull<SQLVarChar<255>>
 
-    "access_token": SQLText
-    "expires_at": SQLTimestampZ
-    "refresh_token": SQLText
+    "access_token": SQLNotNull<SQLText>
+    "expires_at": SQLNotNull<SQLTimestampZ>
+    "refresh_token": SQLNotNull<SQLText>
 
-    trakt_uuid: SQLText
+    trakt_uuid: SQLNotNull<SQLUnique<SQLText>>
 }
 
 
@@ -25,7 +25,7 @@ export function getDb() {
 }
 
 
-export async function getUser(id: User["user_id"], secret: User["secret"]): Promise<User | null> {
+export async function getUser(id: SQLTypeFor<User["user_id"]>, secret: SQLTypeFor<User["secret"]>): Promise<User | null> {
 
     const sql = getDb();
 
@@ -61,10 +61,10 @@ export async function getAllUsers(): Promise<User[]> {
 }
 
 export interface UserInfo {
-    access_token: User["access_token"], expires_at: User["expires_at"], refresh_token: User["refresh_token"]
+    access_token: SQLTypeFor<User["access_token"]>, expires_at: SQLTypeFor<User["expires_at"]>, refresh_token: SQLTypeFor<User["refresh_token"]>
 }
 
-export async function addUser(secret: User["secret"], info: UserInfo, trakt_uuid: User["trakt_uuid"]): Promise<User> {
+export async function addUser(secret: SQLTypeFor<User["secret"]>, info: UserInfo, trakt_uuid: SQLTypeFor<User["trakt_uuid"]>): Promise<User> {
 
     const sql = getDb();
 
@@ -101,9 +101,9 @@ RETURNING *;`;
 
 
 export interface AuthState extends SQLTable<"AuthState"> {
-    state: SQLUUID;
-    code_verifier: SQLText
-    created_at: SQLTimestampZ
+    state: SQLDefault<SQLPrimaryKey<SQLUUID>, "gen_random_uuid()">;
+    code_verifier: SQLNotNull<SQLText>
+    created_at: SQLDefault<SQLNotNull<SQLTimestampZ>, "now()">
 }
 
 export async function addAuthState(code_verifier: AuthState["code_verifier"]): Promise<AuthState> {
@@ -124,7 +124,7 @@ RETURNING *;`;
 
 
 
-export async function getAuthState(state: AuthState["state"]): Promise<AuthState | null> {
+export async function getAuthState(state: SQLTypeFor<AuthState["state"]>): Promise<AuthState | null> {
 
     const sql = getDb();
 
@@ -171,10 +171,34 @@ export enum TraktType {
 }
 
 export interface TraktCache extends SQLTable<"TraktCache"> {
-    trakt_id: SQLText,
-    type: SQLEnum<TraktType>,
-    cache_id: SQLUnique<SQLUUID>,
-    last_updated: SQLTimestampZ
+    trakt_id: SQLPrimaryKey<SQLText>,
+    type: SQLNotNull<SQLEnum<TraktType>>,
+    cache_id: SQLNotNull<SQLUnique<SQLUUID>>,
+    last_updated: SQLDefault<SQLNotNull<SQLTimestampZ>, "now()">
+}
+
+
+export interface TraktTranslateCache extends SQLTable<"TraktTranslateCache"> {
+    trakt_id: SQLNotNull<SQLText>,
+    language: SQLNotNull<SQLChar<2>>,
+    cache_id: SQLNotNull<SQLUnique<SQLUUID>>,
+    last_updated: SQLDefault<SQLNotNull<SQLTimestampZ>, "now()">
+
+    __primary_key: [
+        "trakt_id",
+        "language"
+    ]
+
+    __foreign_keys: {
+        "trakt_id": {
+            references: {
+                "table": TraktCache,
+                "column": "trakt_id",
+                type: TraktCache["trakt_id"]
+            }
+        }
+    }
+
 }
 
 

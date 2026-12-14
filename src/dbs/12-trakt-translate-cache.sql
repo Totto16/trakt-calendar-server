@@ -1,0 +1,13 @@
+CREATE TABLE IF NOT EXISTS public.trakt_translate_cache (
+    trakt_id TEXT NOT NULL,
+    language CHAR(2) NOT NULL,
+
+    cache_id UUID NOT NULL UNIQUE,
+    last_updated TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now()
+
+    PRIMARY KEY (trakt_id, language),
+
+    FOREIGN KEY (trakt_id)
+        REFERENCES public.trakt_cache(trakt_id)
+        ON DELETE CASCADE
+);

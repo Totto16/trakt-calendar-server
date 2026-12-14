@@ -1,7 +1,7 @@
 // src/utils/dbs/blob.ts
 
 import { get, put } from "@vercel/blob";
-import type { Movie, Show } from "../services/trakt";
+import type { Movie, Show, TraktId } from "../services/trakt";
 import type { User } from "./db";
 
 function getFilenames(user: User) {
@@ -21,7 +21,7 @@ async function getJSONBlobOr<T>(pathname: string, def: T): Promise<T> {
     return await new Response(result.stream).json() as T;
 }
 
-type ID = string | number
+type ID = string | number | TraktId
 
 async function updateArrayBlob<T>(pathname: string, array: T[], idFn: (entry: T) => ID | null | undefined): Promise<number> {
     const previous = await getJSONBlobOr<T[]>(pathname, [])

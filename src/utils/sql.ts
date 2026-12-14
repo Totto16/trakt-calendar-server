@@ -8,13 +8,19 @@ interface SQLTypeWithName<T extends string> extends SQLType {
     readonly __type: T
 }
 
+type SQLTypeAnnotation<A extends SQLType, AN> = A & { __annotation: true } & AN
+
+export type SQLTypeFor<T extends SQLType> = T extends SQLTypeAnnotation<infer A, infer B> ? SQLTypeFor<A> : T
+
 export interface SQLTable<T extends string> extends SQLTypeWithName<"Table"> {
     readonly __name: T
 }
 
 export type SQLSerial = number & SQLTypeWithName<"Serial">
 
-export type SQLVarChar<T extends number> = string & SQLTypeWithName<"Varchar"> & { readonly __amount: T }
+export type SQLVarChar<T extends number> = string & SQLTypeAnnotation<SQLTypeWithName<"Varchar">, { readonly __amount: T }>
+
+export type SQLChar<T extends number> = string & SQLTypeAnnotation<SQLTypeWithName<"Char">, { readonly __amount: T }>
 
 export type SQLText = string & SQLTypeWithName<"Text">
 
@@ -24,11 +30,20 @@ export type SQLTimestampZ = Date & SQLTypeWithName<"TimestampZ">
 
 type StringEnum = `${string}`;
 
-export type SQLEnum<T extends StringEnum> = T & SQLTypeWithName<"Enum"> & {
+export type SQLEnum<T extends StringEnum> = T & SQLTypeAnnotation<SQLTypeWithName<"Enum">, {
     readonly __enum: T
-}
+}>
 
-export type SQLUnique<T extends SQLType> = T & { readonly __unique: true }
+export type SQLUnique<T extends SQLType> = SQLTypeAnnotation<T, { readonly __unique: true }>
+
+export type SQLPrimaryKey<T extends SQLType> = SQLTypeAnnotation<SQLNotNull<T>, { readonly __primary_key: true }>
+
+export type SQLNotNull<T extends SQLType> = Exclude<T, null>
+
+export type SQLNull<T extends SQLType> = T | null
+
+export type SQLDefault<T extends SQLType, D extends string> = SQLTypeAnnotation<T, { readonly __default: true, readonly __default_value: D }>
+
 
 export function sql_text(str: string): SQLText {
     // noop
@@ -112,6 +127,15 @@ type _t1 = Expect<Equal<typeof _t1_v, never>>;
 export function sql_varchar<T extends number>(str: string, len: T): SQLVarChar<T> {
     if (str.length > len) {
         throw new Error(`Invalid SQL VarChar creation: expected length to be at maximum ${len} but got ${str.length}`)
+    }
+
+    return str as SQLVarChar<T>
+}
+
+
+export function sql_char<T extends number>(str: string, len: T): SQLVarChar<T> {
+    if (str.length != len) {
+        throw new Error(`Invalid SQL Char creation: expected length to be exactly ${len} but got ${str.length}`)
     }
 
     return str as SQLVarChar<T>

@@ -4,6 +4,10 @@ import axios from 'axios'
 const TRAKT_API = 'https://api.trakt.tv'
 const TRAKT_AUTH_API = 'https://auth.trakt.tv'
 
+type NoRecursion<A> = A & { readonly __no_recursion: true }
+
+export type TraktId = NoRecursion<number & { readonly __trakt_id: true }>
+
 interface TraktIds {
   "imdb": string | null,
   "plex": {
@@ -13,7 +17,7 @@ interface TraktIds {
   "slug": string,
   "tmdb": number | null,
   "tvdb": number | null,
-  "trakt": number,
+  "trakt": TraktId,
 }
 
 interface ShowV0 {
@@ -38,7 +42,7 @@ interface ShowV0 {
 
 type RecursiveOptional<T> = {
   [K in keyof T]?: T[K] extends object
-  ? RecursiveOptional<T[K]>
+  ? T[K] extends NoRecursion<infer S> ? S : RecursiveOptional<T[K]>
   : T[K];
 };
 
@@ -82,6 +86,102 @@ export async function fetchTraktCalendar(
   }
 
   return response.data as (typeof type extends "shows" ? Show[] : Movie[])
+}
+
+
+export type MovieSummary = {
+  todo: number
+}
+
+export async function getSummaryMovie(
+  token: string,
+  id: TraktId
+): Promise<MovieSummary> {
+
+  if (!process.env.TRAKT_CLIENT_ID) {
+    throw new Error("Missing TRAKT_CLIENT_ID")
+  }
+
+  const response = await axios.get(
+    `${TRAKT_API}/movies/${id}?extended=full`,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,  // manual token
+        'trakt-api-key': process.env.TRAKT_CLIENT_ID,
+        'trakt-api-version': '2',
+      },
+    }
+  )
+
+  if (response.status != 200) {
+    throw new Error(response.data as string)
+  }
+
+  return response.data as MovieSummary
+}
+
+export type ShowSummary = {
+  todo: number
+}
+
+export async function getSummaryShow(
+  token: string,
+  id: TraktId
+): Promise<ShowSummary> {
+
+  if (!process.env.TRAKT_CLIENT_ID) {
+    throw new Error("Missing TRAKT_CLIENT_ID")
+  }
+
+  const response = await axios.get(
+    `${TRAKT_API}/shows/${id}?extended=full`,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,  // manual token
+        'trakt-api-key': process.env.TRAKT_CLIENT_ID,
+        'trakt-api-version': '2',
+      },
+    }
+  )
+
+  if (response.status != 200) {
+    throw new Error(response.data as string)
+  }
+
+  return response.data as ShowSummary
+}
+
+export type EpisodeSummary = {
+  todo: number
+}
+
+export async function getSummaryEpisode(
+  token: string,
+  show_id: TraktId,
+  season_id: string,
+  episode_id: string,
+): Promise<EpisodeSummary> {
+
+  if (!process.env.TRAKT_CLIENT_ID) {
+    throw new Error("Missing TRAKT_CLIENT_ID")
+  }
+
+  const response = await axios.get(
+    `${TRAKT_API}/shows/${show_id}/seasons/${season_id}/episodes/${episode_id}?extended=full`,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,  // manual token
+        'trakt-api-key': process.env.TRAKT_CLIENT_ID,
+        'trakt-api-version': '2',
+      },
+    }
+  )
+
+  if (response.status != 200) {
+    throw new Error(response.data as string)
+  }
+
+  return response.data as EpisodeSummary
 }
 
 
