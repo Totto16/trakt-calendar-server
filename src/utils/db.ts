@@ -89,7 +89,7 @@ export async function getAllUsers(): Promise<User[]> {
 }
 
 export interface UserInfo {
-    access_token: string, expires_at: Date, refresh_token: string
+    access_token: (User)["access_token"], expires_at: User["expires_at"], refresh_token: string
 }
 
 export async function addUser(secret: string, info: UserInfo, trakt_uuid: string): Promise<User> {

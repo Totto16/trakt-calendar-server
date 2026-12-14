@@ -18,5 +18,8 @@
   "include": [
     "src",
     "api"
+  ],
+  "files": [
+    "./eslint.config.mts"
   ]
 }

@@ -4,34 +4,27 @@ import axios from 'axios'
 const TRAKT_API = 'https://api.trakt.tv'
 const TRAKT_AUTH_API = 'https://auth.trakt.tv'
 
+interface TraktIds {
+  "imdb": string | null,
+  "plex": {
+    "guid": string | null,
+    "slug"?: string
+  },
+  "slug": string,
+  "tmdb": number | null,
+  "tvdb": number | null,
+  "trakt": number,
+}
+
 interface ShowV0 {
   "show": {
-    "ids": {
-      "imdb": string | null,
-      "plex": {
-        "guid": string | null,
-        "slug"?: string
-      },
-      "slug": string,
-      "tmdb": number | null,
-      "tvdb": number | null,
-      "trakt": number,
-    },
+    "ids": TraktIds,
     "year": number,
     "title": string,
     "aired_episodes": number
   },
   "episode": {
-    "ids": {
-      "imdb": string | null,
-      "plex": {
-        "guid": string | null,
-        "slug"?: string
-      },
-      "tmdb": number | null,
-      "tvdb": number | null,
-      "trakt": number
-    },
+    "ids": TraktIds,
     "title": string,
     "number": number,
     "season": number
@@ -41,7 +34,7 @@ interface ShowV0 {
 }
 
 //when trakt changes its data, we need this
-type ShowV1 = ShowV0
+//type ShowV1 = ShowV0
 
 type RecursiveOptional<T> = {
   [K in keyof T]?: T[K] extends object
@@ -49,11 +42,17 @@ type RecursiveOptional<T> = {
   : T[K];
 };
 
-export type Show = RecursiveOptional<ShowV0> | RecursiveOptional<ShowV1>
+export type Show = RecursiveOptional<ShowV0> /* | RecursiveOptional<ShowV1> */
 
-//TODO: better type this
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export type Movie = any & { _movie: true }
+
+export type Movie = {
+  "movie": {
+    "ids": TraktIds,
+    "year": number,
+    "title": string
+  },
+  "released"?: string | undefined
+}
 
 export async function fetchTraktCalendar(
   token: string,
@@ -79,10 +78,10 @@ export async function fetchTraktCalendar(
   )
 
   if (response.status != 200) {
-    throw new Error(response.data)
+    throw new Error(response.data as string)
   }
 
-  return response.data
+  return response.data as (typeof type extends "shows" ? Show[] : Movie[])
 }
 
 
@@ -170,7 +169,7 @@ export async function getTokenFromCode(
 
 
   if (response.status != 200) {
-    throw new Error(response.data)
+    throw new Error(response.data as string)
   }
 
   return response.data as Token
@@ -197,7 +196,7 @@ export async function refreshAccessToken(
 
 
   if (response.status != 200) {
-    throw new Error(response.data)
+    throw new Error(response.data as string)
   }
 
   return response.data as Token
@@ -233,10 +232,10 @@ export async function getTraktUserInfo(
   )
 
   if (response.status != 200) {
-    throw new Error(response.data)
+    throw new Error(response.data as string)
   }
 
-  return response.data
+  return response.data as UserInfo
 }
 
 export function isValidLanguage(language: string): boolean {

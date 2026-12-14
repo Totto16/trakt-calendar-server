@@ -62,9 +62,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     res.setHeader('Cache-Control', 'public, max-age=3600')
 
     return res.status(200).send(ics)
-  } catch (err) {
+  } catch (err: unknown) {
     console.error(err)
-    res.setHeader('X-ERROR', `${err}`)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    res.setHeader('X-ERROR', `${err as any}`)
     return res.status(500).send('Internal Server Error')
   }
 }

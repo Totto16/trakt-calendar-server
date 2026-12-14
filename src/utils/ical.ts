@@ -22,10 +22,10 @@ export function generateCalendar(shows: Show[], movies: Movie[]): string {
   }
 
   for (const item of movies) {
-    if (!item.movie?.released) continue
+    if (!item.released) continue
 
     const event = calendar.createEvent({
-      start: dayjs(item.movie.released).toDate(),
+      start: dayjs(item.released).toDate(),
       summary: item.movie.title,
     })
     event.uid(`trakt-movie-${item.movie.ids.trakt}`)

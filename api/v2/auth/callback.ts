@@ -62,12 +62,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
 
     return res.status(200).send(`Your Trakt Calendar URL is: ${ical_url}`)
 
-  } catch (err) {
+  } catch (err: unknown) {
     console.error(err)
     try {
       res.setHeader('X-ERROR', JSON.stringify(err))
     } catch (_err) {
-      res.setHeader('X-ERROR', `${err}`)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      res.setHeader('X-ERROR', `${err as any}`)
     }
 
     if (err instanceof NeonDbError) {
