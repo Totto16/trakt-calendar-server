@@ -6,7 +6,7 @@ import { getCurrentToken } from "./fetch"
 import { sql_bigint, sql_enum, sql_peel, SQLPeeledType } from "./sql"
 
 
-async function getCachedEntries<T extends TraktType>(type: T, ids: Set<SQLPeeledType<TraktId>>): Promise<Map<SQLPeeledType<TraktId>, SummaryFor<T> | null>> {
+async function getCachedEntries<T extends TraktType>(type: T, ids: Set<SQLPeeledType<TraktId>>): Promise<Map<SQLPeeledType<TraktId>, SummaryFor<T>>> {
 
     const entries = await getCacheEntries([...ids].map(id => sql_bigint(id)), sql_enum(type))
 
@@ -14,7 +14,7 @@ async function getCachedEntries<T extends TraktType>(type: T, ids: Set<SQLPeeled
         entries.map(entry => [sql_peel(entry.trakt_id), entry])
     );
 
-    const resultMap = new Map<SQLPeeledType<TraktId>, SummaryFor<T> | null>();
+    const resultMap = new Map<SQLPeeledType<TraktId>, SummaryFor<T>>();
 
     const promises: Promise<void>[] = []
 
@@ -23,10 +23,10 @@ async function getCachedEntries<T extends TraktType>(type: T, ids: Set<SQLPeeled
         if (entry) {
             promises.push((async (): Promise<void> => {
                 const value = await getTraktCacheEntryFor<T>(type, sql_peel(entry.cache_id))
-                resultMap.set(id, value)
+                if (value) {
+                    resultMap.set(id, value)
+                }
             })())
-        } else {
-            resultMap.set(id, null)
         }
     }
 
@@ -190,7 +190,7 @@ export async function extendEntries(originalShows: Show[], originalMovies: Movie
 
     // get already cached entries
 
-    const [cachedShows, cachedEpisodes, cachedMovies]: [Map<number | bigint, ShowSummary | null>, Map<number | bigint, EpisodeSummary | null>, Map<number | bigint, MovieSummary | null>] = await Promise.all([getCachedEntries<TraktType.show>(TraktType.show, need["show"]), getCachedEntries<TraktType.episode>(TraktType.episode, need["episode"]), getCachedEntries<TraktType.movie>(TraktType.movie, need["movie"])])
+    const [cachedShows, cachedEpisodes, cachedMovies]: [Map<number | bigint, ShowSummary>, Map<number | bigint, EpisodeSummary>, Map<number | bigint, MovieSummary>] = await Promise.all([getCachedEntries<TraktType.show>(TraktType.show, need["show"]), getCachedEntries<TraktType.episode>(TraktType.episode, need["episode"]), getCachedEntries<TraktType.movie>(TraktType.movie, need["movie"])])
 
 
     { // update needed entries, remove the ones we got

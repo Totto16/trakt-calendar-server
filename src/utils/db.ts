@@ -1,5 +1,5 @@
-import { neon } from "@neondatabase/serverless";
-import type { SQLBigInt, SQLChar, SQLDefault, SQLEnum, SQLNotNull, SQLPrimaryKey, SQLSerial, SQLTable, SQLText, SQLTimestampZ, SQLTypeFor, SQLUnique, SQLUUID, SQLVarChar } from "./sql";
+import { neon, types } from "@neondatabase/serverless";
+import type { SQLBigInt, SQLBigIntPeeledType, SQLChar, SQLDefault, SQLEnum, SQLNotNull, SQLPrimaryKey, SQLSerial, SQLTable, SQLText, SQLTimestampZ, SQLTypeFor, SQLUnique, SQLUUID, SQLVarChar } from "./sql";
 
 
 export interface User extends SQLTable<"User"> {
@@ -18,6 +18,19 @@ export function getDb() {
     if (!process.env.DATABASE_URL) {
         throw new Error("Missing DATABASE_URL")
     }
+
+    types.setTypeParser(
+        types.builtins.INT8,
+        (value): SQLBigIntPeeledType => {
+            const bigint = BigInt(value)
+
+            if (bigint < Number.MAX_SAFE_INTEGER) {
+                return Number(bigint.toString())
+            }
+
+            return bigint
+        }
+    );
 
     const sql = neon(process.env.DATABASE_URL);
 

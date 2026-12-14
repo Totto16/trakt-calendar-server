@@ -4,15 +4,18 @@ interface SQLTypeRaw {
     readonly __sql: true
 }
 
-type SQLType<T, N extends string> = {
+type SQLType<T, P, N extends string> = {
     readonly __name: N
     readonly __type: T
+    readonly __peeled_type: P
 } & SQLTypeRaw
 
-type SQLTypeWithAnnotation<T, N extends string, A> = {
+type SQLTypeWithAnnotation<T, P, N extends string, A> = {
     readonly __name: N
     readonly __type: T
+    readonly __peeled_type: P
     readonly __annotation: A
+
 } & SQLTypeRaw
 
 
@@ -21,45 +24,47 @@ type SQLTypeAnnotation<T extends SQLTypeRaw, AN> = { readonly __type: T, readonl
 export type SQLTypeFor<T extends SQLTypeRaw> = T extends SQLTypeAnnotation<infer A, infer _B> ? SQLTypeFor<A> : T
 
 
-export type SQLPeeledType<T extends SQLTypeRaw> = T extends SQLTypeAnnotation<infer A, infer _B> ? SQLPeeledType<A> : T extends SQLType<infer S, infer _T> ? S : T
+export type SQLPeeledType<T extends SQLTypeRaw> = T extends SQLTypeAnnotation<infer A, infer _B> ? SQLPeeledType<A> : T extends SQLType<infer _S, infer P, infer _T> ? P : T
 
 
 export type SQLTable<T extends string> = SQLType<{
     readonly __name: T
-}, "Table">
+}, never, "Table">
 
 
-export type SQLSerial = SQLType<number, "Serial">
+export type SQLSerial = SQLType<number, number, "Serial">
 
 type _p0 = Expect<Equal<SQLPeeledType<SQLSerial>, number>>;
 
-export type SQLVarChar<T extends number> = SQLTypeWithAnnotation<string, "Varchar", { readonly __char_type: "varchar", readonly __amount: T }>
+export type SQLVarChar<T extends number> = SQLTypeWithAnnotation<string, string, "Varchar", { readonly __char_type: "varchar", readonly __amount: T }>
 
 type _p1 = Expect<Equal<SQLPeeledType<SQLVarChar<12>>, string>>;
 
-export type SQLChar<T extends number> = SQLTypeWithAnnotation<string, "Char", { readonly __char_type: "char", readonly __amount: T }>
+export type SQLChar<T extends number> = SQLTypeWithAnnotation<string, string, "Char", { readonly __char_type: "char", readonly __amount: T }>
 
 type _p2 = Expect<Equal<SQLPeeledType<SQLChar<12>>, string>>;
 
-export type SQLText = SQLType<string, "Text">
+export type SQLText = SQLType<string, string, "Text">
 
 type _p3 = Expect<Equal<SQLPeeledType<SQLText>, string>>;
 
-export type SQLUUID = SQLType<string, "UUID">
+export type SQLUUID = SQLType<string, string, "UUID">
 
 type _p4 = Expect<Equal<SQLPeeledType<SQLUUID>, string>>;
 
-export type SQLTimestampZ = SQLType<Date, "TimestampZ">
+export type SQLTimestampZ = SQLType<Date, Date, "TimestampZ">
 
 type _p5 = Expect<Equal<SQLPeeledType<SQLTimestampZ>, Date>>;
 
-export type SQLBigInt = SQLType<number | bigint, "BigInt">
+export type SQLBigIntPeeledType = bigint | number
+
+export type SQLBigInt = SQLType<number | bigint, SQLBigIntPeeledType, "BigInt">
 
 type _p6 = Expect<Equal<SQLPeeledType<SQLBigInt>, number | bigint>>;
 
 type StringEnum = `${string}`;
 
-export type SQLEnum<T extends StringEnum> = SQLTypeWithAnnotation<T, "Enum", {
+export type SQLEnum<T extends StringEnum> = SQLTypeWithAnnotation<T, string, "Enum", {
     readonly __enum: T
 }>
 
