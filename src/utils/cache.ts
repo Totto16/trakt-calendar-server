@@ -275,9 +275,42 @@ export async function extendEntries(originalShows: Show[], originalMovies: Movie
     const movies: AnyMovie[] = []
 
     {// setup the final lists
+        for (const show of originalShows) {
 
+            const showEntry = cachedShows.get(sql_peel(show.show.ids.trakt))
+            const episodeEntry = cachedEpisodes.get(sql_peel(show.episode.ids.trakt))
 
+            if (showEntry && episodeEntry) {
+                const extendedShow: ExtendedShow = {
+                    __extended: true,
+                    original: show,
+                    show: showEntry,
+                    episode: episodeEntry,
 
+                }
+                shows.push(extendedShow)
+            } else {
+                shows.push(show)
+            }
+
+        }
+
+        for (const movie of originalMovies) {
+            const movieEntry = cachedMovies.get(sql_peel(movie.movie.ids.trakt))
+
+            if (movieEntry) {
+                const extendedMovie: ExtendedMovie = {
+                    __extended: true,
+                    original: movie,
+                    movie: movieEntry
+
+                }
+                movies.push(extendedMovie)
+            } else {
+                movies.push(movie)
+            }
+
+        }
 
     }
 
