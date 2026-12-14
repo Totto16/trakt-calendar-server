@@ -82,7 +82,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     }
 
     const cleanupAuthStatesCronJob: CronJob<number> = {
-      name: "refresh_data",
+      name: "cleanup_auth_state",
       promise: cleanupAuthStates()
     }
 
