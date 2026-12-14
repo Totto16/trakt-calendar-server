@@ -15,7 +15,7 @@ export function generateCalendar(shows: Show[], movies: Movie[]): string {
 
     const event = calendar.createEvent({
       start: dayjs(item.first_aired).toDate(),
-      summary: `${item.show?.title} S${item.episode.season}E${item.episode.number}`,
+      summary: `${item.show?.title} S${item.episode.season!.toString().padStart(2, "0")}E${item.episode.number!.toString().padStart(2, "0")}`,
       description: item.episode.title ?? "",
     })
     event.uid(`trakt-show-${item.episode.ids?.trakt}`)
