@@ -11,7 +11,7 @@
 
 
 -- version 2
-CREATE TABLE IF NOT EXISTS users (
+CREATE TABLE IF NOT EXISTS public.users (
     user_id SERIAL PRIMARY KEY,
     secret VARCHAR(255) NOT NULL,
     access_token TEXT NOT NULL,

@@ -14,6 +14,7 @@ interface FileWithContent {
 type MigrationExistsType = {
     "when": "exists_type",
     "type": string
+    "schema": string
 }
 
 type Migration = MigrationExistsType
@@ -36,8 +37,6 @@ async function main(): Promise<void> {
             "utf8"
         );
 
-
-
         const name = path.basename(file, path.extname(file))
 
         const migrationFile = path.join(sqlDir, `${name}.json`)
@@ -52,8 +51,11 @@ async function main(): Promise<void> {
 
                 const res = await sql`SELECT EXISTS (
     SELECT 1
-    FROM pg_type
-    WHERE typname = ${migrationCondition.type}
+    FROM pg_type t
+    JOIN pg_namespace n ON n.oid = t.typnamespace
+    WHERE t.typname = ${migrationCondition.type}
+        AND n.nspname = ${migrationCondition.schema}
+        AND t.typtype = 'e'
 );`;
 
                 if (res.length != 1) {
@@ -63,9 +65,7 @@ async function main(): Promise<void> {
                 if (res[0].exists) {
                     needed = false;
                 }
-
             }
-
         }
 
 

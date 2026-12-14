@@ -1,4 +1,5 @@
 {
     "when": "exists_type",
-    "type": "trakt_type"
+    "type": "trakt_type",
+    "schema": "public"
 }
