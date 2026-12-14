@@ -1,6 +1,6 @@
 // src/services/trakt.ts
 import axios from 'axios'
-import { sql_peel, type SQLBigInt } from '../utils/sql'
+import { sql_peel, type SQLBigInt, type SQLPeeledType } from '../utils/sql'
 
 const TRAKT_API = 'https://api.trakt.tv'
 const TRAKT_AUTH_API = 'https://auth.trakt.tv'
@@ -8,6 +8,10 @@ const TRAKT_AUTH_API = 'https://auth.trakt.tv'
 type RecRequired<A> = { readonly __type: A, readonly __required: true }
 
 export type TraktId = SQLBigInt & { readonly __trakt_id: true }
+
+export function to_trakt_id(type: SQLPeeledType<SQLBigInt>): TraktId {
+  return type as unknown as TraktId
+}
 
 interface TraktIds {
   "imdb": string | null,
@@ -162,8 +166,8 @@ export type EpisodeSummary = {
 export async function getSummaryEpisode(
   token: string,
   show_id: TraktId,
-  season: string,
-  episode: string,
+  season: number,
+  episode: number,
 ): Promise<EpisodeSummary> {
 
   if (!process.env.TRAKT_CLIENT_ID) {

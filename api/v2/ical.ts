@@ -9,6 +9,9 @@ import { sql_serial, sql_varchar } from '../../src/utils/sql';
 import { extendEntries } from '../../src/utils/cache';
 
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<VercelResponse> {
+
+  const startTime = new Date()
+
   try {
     const { secret, user_id, force, language } = req.query
 
@@ -56,7 +59,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
 
     const [originalShows, originalMovies] = await getAllEntries(user)
 
-    const [shows, movies] = await extendEntries(originalShows, originalMovies)
+    const [shows, movies] = await extendEntries(originalShows, originalMovies, { user, start: startTime, runtime: { range: "s", amount: maxDuration } })
 
     const ics = generateCalendar(shows, movies)
 

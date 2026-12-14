@@ -1,12 +1,14 @@
-import type { EpisodeSummary, Movie, MovieSummary, Show, ShowSummary, TraktId } from "../services/trakt"
-import { getTraktCacheEntryFor, type SummaryFor } from "./blob"
-import { getCacheEntries, TraktType, type TraktCache } from "./db"
-import { sql_enum, sql_peel, SQLPeeledType } from "./sql"
+import { getSummaryEpisode, getSummaryMovie, getSummaryShow, to_trakt_id, type EpisodeSummary, type Movie, type MovieSummary, type Show, type ShowSummary, type TraktId } from "../services/trakt"
+import { getTraktCacheEntryFor, setTraktCacheEntryFor, type SummaryFor } from "./blob"
+import { addToDate, type TimeRange } from "./date"
+import { addTraktCache, getCacheEntries, TraktType, type TraktCache, type User } from "./db"
+import { getCurrentToken } from "./fetch"
+import { sql_bigint, sql_enum, sql_peel, SQLPeeledType } from "./sql"
 
 
-async function getCachedEntries<T extends TraktType>(type: T, ids: Set<TraktId>): Promise<Map<SQLPeeledType<TraktId>, SummaryFor<T> | null>> {
+async function getCachedEntries<T extends TraktType>(type: T, ids: Set<SQLPeeledType<TraktId>>): Promise<Map<SQLPeeledType<TraktId>, SummaryFor<T> | null>> {
 
-    const entries = await getCacheEntries([...ids], sql_enum(type))
+    const entries = await getCacheEntries([...ids].map(id => sql_bigint(id)), sql_enum(type))
 
     const entriesMap = new Map<SQLPeeledType<TraktId>, TraktCache | null>(
         entries.map(entry => [sql_peel(entry.trakt_id), entry])
@@ -17,7 +19,7 @@ async function getCachedEntries<T extends TraktType>(type: T, ids: Set<TraktId>)
     const promises: Promise<void>[] = []
 
     for (const id of ids) {
-        const entry = entriesMap.get(sql_peel(id))
+        const entry = entriesMap.get(id)
         if (entry !== null && entry !== undefined) {
             promises.push((async (): Promise<void> => {
                 await getTraktCacheEntryFor<T>(type, sql_peel(entry.cache_id))
@@ -28,6 +30,96 @@ async function getCachedEntries<T extends TraktType>(type: T, ids: Set<TraktId>)
     await Promise.all(promises)
 
     return resultMap;
+}
+
+async function addTraktCacheEntryFor<T extends TraktType>(type: T, trakt_id: TraktId, summary: SummaryFor<T>): Promise<void> {
+
+    const entry = await addTraktCache(trakt_id, sql_enum(type))
+
+    await setTraktCacheEntryFor<T>(type, sql_peel(entry.cache_id), summary)
+
+}
+
+
+type FillOptionsRaw<T extends TraktType> = {
+    callback: (id: TraktId, entry: SummaryFor<T>) => Promise<boolean>
+}
+
+type EpisodeData = {
+    show_id: TraktId,
+    season: number
+    episode: number
+}
+
+type FillOptions<T extends TraktType> = T extends TraktType.episode ? FillOptionsRaw<T> & { map: Map<SQLPeeledType<TraktId>, EpisodeData> }
+    : FillOptionsRaw<T>
+
+function isRateLimitError(err: unknown): boolean {
+    //TODO: detect rate limit errors
+    return false;
+}
+
+async function fillEntries<T extends TraktType>(user: User, type: T, ids: Set<SQLPeeledType<TraktId>>, options: FillOptions<T>): Promise<boolean> {
+
+    try {
+        switch (type) {
+            case TraktType.show: {
+                for (const id of ids) {
+                    const token = await getCurrentToken(user, false)
+                    const trakt_id = to_trakt_id(id)
+                    const summary = await getSummaryShow(token, trakt_id) as SummaryFor<T>
+                    const canProceed = await Promise.all([options.callback(trakt_id, summary), addTraktCacheEntryFor(type, trakt_id, summary)])
+                    if (!canProceed) {
+                        return false
+                    }
+                }
+                return true;
+            }
+            case TraktType.episode: {
+                for (const id of ids) {
+                    const token = await getCurrentToken(user, false)
+                    const trakt_id = to_trakt_id(id)
+
+                    const entry = (options as FillOptions<TraktType.episode>).map.get(id)
+
+                    if (entry == undefined) {
+                        throw new Error("Invalid get of episode")
+                    }
+
+                    const summary = await getSummaryEpisode(token, entry.show_id, entry.season, entry.episode) as SummaryFor<T>
+                    const canProceed = await Promise.all([options.callback(trakt_id, summary), addTraktCacheEntryFor(type, trakt_id, summary)])
+                    if (!canProceed) {
+                        return false
+                    }
+                }
+                return true;
+            }
+            case TraktType.movie: {
+                for (const id of ids) {
+                    const token = await getCurrentToken(user, false)
+                    const trakt_id = to_trakt_id(id)
+                    const summary = await getSummaryMovie(token, trakt_id) as SummaryFor<T>
+                    const canProceed = await Promise.all([options.callback(trakt_id, summary), addTraktCacheEntryFor(type, trakt_id, summary)])
+                    if (!canProceed) {
+                        return false
+                    }
+                }
+                return true;
+            }
+            default: {
+                throw new Error("Invalid trakt type")
+            }
+        }
+
+    } catch (err) {
+        if (isRateLimitError(err)) {
+            return false;
+        }
+
+        throw err
+    }
+
+
 }
 
 export type ExtendedShow = {
@@ -58,35 +150,134 @@ export function isExtendedMovie(movie: AnyMovie): movie is ExtendedMovie {
     return !!((movie as any).__extended)
 }
 
-export async function extendEntries(originalShows: Show[], originalMovies: Movie[]): Promise<[AnyShow[], AnyMovie[]]> {
+export type ExtendOptions = {
+    runtime: TimeRange
+    start: Date
+    user: User
+}
+
+export async function extendEntries(originalShows: Show[], originalMovies: Movie[], options: ExtendOptions): Promise<[AnyShow[], AnyMovie[]]> {
+
+
+    const need: Record<TraktType, Set<SQLPeeledType<TraktId>>> = { "episode": new Set(), "show": new Set(), "movie": new Set() }
+
+    const episodesMap: Map<SQLPeeledType<TraktId>, EpisodeData> = new Map<SQLPeeledType<TraktId>, EpisodeData>()
+
+    { // setup needed ids
+
+        for (const show of originalShows) {
+            if (show.show?.ids?.trakt) {
+                need["show"].add(sql_peel(show.show?.ids?.trakt))
+            }
+            if (show.episode?.ids?.trakt && show.show?.ids?.trakt) {
+                need["episode"].add(sql_peel(show.episode?.ids?.trakt))
+                episodesMap.set(sql_peel(show.episode?.ids?.trakt), {
+                    show_id: show.show?.ids?.trakt,
+                    season: show.episode.season!,
+                    episode: show.episode.number!,
+                })
+            }
+
+
+        }
+
+        for (const movie of originalMovies) {
+            if (movie.movie?.ids?.trakt) {
+                need["movie"].add(sql_peel(movie.movie?.ids?.trakt))
+            }
+        }
+    }
+
+    // get already cached entries
+
+    const [cachedShows, cachedEpisodes, cachedMovies]: [Map<number | bigint, ShowSummary | null>, Map<number | bigint, EpisodeSummary | null>, Map<number | bigint, MovieSummary | null>] = await Promise.all([getCachedEntries<TraktType.show>(TraktType.show, need["show"]), getCachedEntries<TraktType.episode>(TraktType.episode, need["episode"]), getCachedEntries<TraktType.movie>(TraktType.movie, need["movie"])])
+
+
+    { // update needed entries, remove the ones we got
+        for (const show of [...need["show"]]) {
+            if (cachedShows.has(show)) {
+                need["show"].delete(show)
+            }
+        }
+
+        for (const episode of [...need["episode"]]) {
+            if (cachedEpisodes.has(episode)) {
+                need["episode"].delete(episode)
+            }
+        }
+
+        for (const movie of [...need["movie"]]) {
+            if (cachedMovies.has(movie)) {
+                need["movie"].delete(movie)
+            }
+        }
+
+
+    }
+
+
+    // TODO: decide based on attributes when to refresh teh cache and based on the last_updated timestamp! 
+
+
+    {
+
+        // stop at 90% of the runtime or at a ratelimit (ratelimit is handled internally)
+        const stopAt = addToDate(options.start, options.runtime)
+
+        // setup new cached entries, this is done sequentially (atm), as we need to catch ratelimits and also the function duration limit
+        //TODO: maybe use batches?
+        for (const type of [TraktType.show, TraktType.episode, TraktType.movie]) {
+
+            const callback = async (id: TraktId, entry: ShowSummary | EpisodeSummary | MovieSummary): Promise<boolean> => {
+
+                switch (type) {
+                    case TraktType.show: {
+                        cachedShows.set(sql_peel(id), entry)
+                        break;
+                    }
+                    case TraktType.episode: {
+                        cachedEpisodes.set(sql_peel(id), entry)
+                        break;
+                    }
+                    case TraktType.movie: {
+                        cachedMovies.set(sql_peel(id), entry)
+                        break;
+                    }
+                    default: {
+                        throw new Error("Invalid trakt type")
+                    }
+                }
+
+                const now = new Date()
+
+                return (stopAt.getTime() >= now.getTime());
+
+
+            }
+
+            const fillOptions = type == TraktType.episode ? {
+                callback,
+                map: episodesMap
+            } : {
+                callback
+            }
+
+            const result = await fillEntries(options.user, type, need[type], fillOptions)
+
+            if (!result) {
+                break;
+            }
+
+        }
+
+    }
 
     const shows: AnyShow[] = []
     const movies: AnyMovie[] = []
 
-    const need: Record<TraktType, Set<TraktId>> = { "episode": new Set(), "show": new Set(), "movie": new Set() }
+    {// setup the final lists
 
-    for (const show of originalShows) {
-        if (show.show?.ids?.trakt) {
-            need["show"].add(show.show?.ids?.trakt)
-        }
-        if (show.episode?.ids?.trakt) {
-            need["episode"].add(show.episode?.ids?.trakt)
-        }
     }
-
-    for (const movie of originalMovies) {
-        if (movie.movie?.ids?.trakt) {
-            need["movie"].add(movie.movie?.ids?.trakt)
-        }
-    }
-
-// get already cached entries
-
-    const cachedEntries: [Map<number | bigint, ShowSummary | null>, Map<number | bigint, EpisodeSummary | null>, Map<number | bigint, MovieSummary | null>] = await Promise.all([getCachedEntries<TraktType.show>(TraktType.show, need["show"]), getCachedEntries<TraktType.episode>(TraktType.episode, need["episode"]), getCachedEntries<TraktType.movie>(TraktType.movie, need["movie"])])
-
-    // setup new cached entries, this is done sequentially
-    await 
-
 
 
     return [shows, movies]

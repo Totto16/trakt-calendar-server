@@ -17,7 +17,7 @@ async function refreshUserToken(user: User): Promise<User> {
 
 }
 
-async function getCurrentToken(user: User, force_token_refresh: boolean): Promise<string> {
+export async function getCurrentToken(user: User, force_token_refresh: boolean): Promise<string> {
 
     const now = new Date()
 

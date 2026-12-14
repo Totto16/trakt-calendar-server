@@ -174,7 +174,7 @@ export enum TraktType {
 export interface TraktCache extends SQLTable<"TraktCache"> {
     trakt_id: SQLPrimaryKey<SQLBigInt>,
     type: SQLNotNull<SQLEnum<TraktType>>,
-    cache_id: SQLNotNull<SQLUnique<SQLUUID>>,
+    cache_id: SQLDefault<SQLNotNull<SQLUnique<SQLUUID>>, "gen_random_uuid()">,
     last_updated: SQLDefault<SQLNotNull<SQLTimestampZ>, "now()">
 }
 
@@ -182,7 +182,7 @@ export interface TraktCache extends SQLTable<"TraktCache"> {
 export interface TraktTranslateCache extends SQLTable<"TraktTranslateCache"> {
     trakt_id: SQLNotNull<SQLBigInt>,
     language: SQLNotNull<SQLChar<2>>,
-    cache_id: SQLNotNull<SQLUnique<SQLUUID>>,
+    cache_id: SQLDefault<SQLNotNull<SQLUnique<SQLUUID>>, "gen_random_uuid()">,
     last_updated: SQLDefault<SQLNotNull<SQLTimestampZ>, "now()">
 
     __primary_key: [
@@ -235,6 +235,24 @@ export async function getCacheEntries(trakt_ids: Array<SQLTypeFor<TraktCache["tr
 
 
     return data as TraktCache[]
+}
+
+
+
+export async function addTraktCache(trakt_id: SQLTypeFor<TraktCache["trakt_id"]>, trakt_type: SQLTypeFor<TraktCache["type"]>): Promise<TraktCache> {
+
+    const sql = getDb();
+
+    const data = await sql`INSERT INTO ${sql.unsafe(TRAKT_CACHE_TABLE)} (trakt_id, type)
+VALUES
+    (${trakt_id}, ${trakt_type})
+RETURNING *;`;
+
+    if (data.length != 1) {
+        throw new Error("Error adding trakt_cache")
+    }
+
+    return data[0] as TraktCache
 }
 
 

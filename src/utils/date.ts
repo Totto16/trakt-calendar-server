@@ -13,13 +13,20 @@ type TimeRangeMinute = {
     amount: number
 }
 
-export type TimeRange = TimeRangeMinute
+type TimeRangeSecond = {
+    range: "s"
+    amount: number
+}
 
+
+export type TimeRange = TimeRangeMinute | TimeRangeSecond
 
 
 export function addToDate(date: Date, range: TimeRange): Date {
     if (range.range == "min") {
         return new Date(date.getTime() + (range.amount * 60 * 1000));
+    } else if (range.range == "s") {
+        return new Date(date.getTime() + (range.amount * 1000));
     }
 
     throw new Error("Invalid time range")

@@ -100,3 +100,11 @@ export async function getTraktCacheEntryFor<T extends TraktType>(type: T, cache_
     return getJSONBlobOr<SummaryFor<T> | null>(filename, null);
 
 }
+
+export async function setTraktCacheEntryFor<T extends TraktType>(type: T, cache_id: string, summary: SummaryFor<T>): Promise<void> {
+
+    const filename = getCacheFilename(type, cache_id)
+
+    const _result = await put(filename, JSON.stringify(summary), { access: "private", allowOverwrite: true, contentType: 'application/json', })
+
+}
