@@ -7,7 +7,9 @@ import { sql_peel } from "../../src/utils/sql";
 
 
 interface RefreshData {
-  [key: number]: RefreshDataEntry
+  users: {
+    [key: number]: RefreshDataEntry
+  }
 }
 
 async function refreshDataForAllUsers(days: number): Promise<RefreshData> {
@@ -19,10 +21,10 @@ async function refreshDataForAllUsers(days: number): Promise<RefreshData> {
     return [user, data]
   }))
 
-  const data: RefreshData = {}
+  const data: RefreshData = { users: {} }
 
   for (const [user, d] of result) {
-    data[sql_peel(user.user_id)] = d
+    data.users[sql_peel(user.user_id)] = d
   }
 
   return data
