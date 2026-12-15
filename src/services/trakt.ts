@@ -89,7 +89,7 @@ export async function fetchTraktCalendar<T extends "shows" | "movies">(
   return response.data as (typeof type extends "shows" ? Show[] : Movie[])
 }
 
-
+//TODO
 export type MovieSummary = {
   todo: number
 }
@@ -253,6 +253,25 @@ export async function getSummaryEpisode(
 
   return response.data as EpisodeSummary
 }
+
+//TODO
+export type MovieTranslation = {
+  todo: number
+}
+
+//TODO
+export type ShowTranslation = {
+  todo: number
+}
+
+
+//TODO
+export type EpisodeTranslation = {
+  todo: number
+}
+
+
+
 
 
 export interface CodeVerifier {

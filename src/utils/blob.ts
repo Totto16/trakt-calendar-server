@@ -1,7 +1,7 @@
 // src/utils/dbs/blob.ts
 
 import { get, put } from "@vercel/blob";
-import type { EpisodeSummary, Movie, MovieSummary, Show, ShowSummary, TraktId } from "../services/trakt";
+import type { EpisodeSummary, EpisodeTranslation, Movie, MovieSummary, MovieTranslation, Show, ShowSummary, ShowTranslation, TraktId } from "../services/trakt";
 import type { TraktType, User } from "./db";
 import { sql_peel } from "./sql";
 
@@ -15,6 +15,10 @@ function getUserFilenames(user: User) {
 
 function getCacheFilename(type: TraktType, cache_id: string): string {
     return `cache/by_type/${type}/${cache_id}.json`
+}
+
+function getTranslateCacheFilename(type: TraktType, language: string, cache_id: string): string {
+    return `cache/by_language/${language}/by_type/${type}/${cache_id}.json`
 }
 
 
@@ -106,5 +110,26 @@ export async function setTraktCacheEntryFor<T extends TraktType>(type: T, cache_
     const filename = getCacheFilename(type, cache_id)
 
     const _result = await put(filename, JSON.stringify(summary), { access: "private", allowOverwrite: true, contentType: 'application/json', })
+
+}
+
+
+export type TranslationFor<T> = T extends TraktType.show ? ShowTranslation : T extends TraktType.episode ? EpisodeTranslation : T extends TraktType.movie ? MovieTranslation : never
+
+
+
+export async function getTraktTranslateCacheEntryFor<T extends TraktType>(type: T, language: string, cache_id: string): Promise<TranslationFor<T> | null> {
+
+    const filename = getTranslateCacheFilename(type, language, cache_id)
+
+    return getJSONBlobOr<TranslationFor<T> | null>(filename, null);
+
+}
+
+export async function setTraktTranslateCacheEntryFor<T extends TraktType>(type: T, language: string, cache_id: string, translation: TranslationFor<T>): Promise<void> {
+
+    const filename = getTranslateCacheFilename(type, language, cache_id)
+
+    const _result = await put(filename, JSON.stringify(translation), { access: "private", allowOverwrite: true, contentType: 'application/json', })
 
 }
