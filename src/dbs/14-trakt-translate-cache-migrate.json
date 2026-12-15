@@ -1,0 +1,6 @@
+{
+    "when": "exists_column",
+    "column": "needs_update",
+    "type": "trakt_translate_cache",
+    "schema": "public"
+}

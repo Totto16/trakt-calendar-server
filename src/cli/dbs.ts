@@ -17,7 +17,16 @@ type MigrationExistsType = {
     "schema": string
 }
 
-type Migration = MigrationExistsType
+
+type MigrationExistsColumn = {
+    "when": "exists_column",
+    "column": string,
+    "type": string,
+    "schema": string
+}
+
+
+type Migration = MigrationExistsType | MigrationExistsColumn
 
 async function main(): Promise<void> {
 
@@ -47,9 +56,10 @@ async function main(): Promise<void> {
             const c = await readFile(migrationFile, "utf-8")
             const migrationCondition: Migration = JSON.parse(c) as Migration
 
-            if (migrationCondition.when == "exists_type") {
+            switch (migrationCondition.when) {
+                case "exists_type": {
 
-                const res = await sql`SELECT EXISTS (
+                    const res = await sql`SELECT EXISTS (
     SELECT 1
     FROM pg_type t
     JOIN pg_namespace n ON n.oid = t.typnamespace
@@ -58,14 +68,41 @@ async function main(): Promise<void> {
         AND t.typtype = 'e'
 );`;
 
-                if (res.length != 1) {
-                    throw new Error("Invalid exists query")
+                    if (res.length != 1) {
+                        throw new Error("Invalid exists query")
+                    }
+
+                    if (res[0].exists) {
+                        needed = false;
+                    }
+                    break;
+                }
+                case "exists_column": {
+
+                    const res = await sql`SELECT EXISTS (
+    SELECT 1
+    FROM INFORMATION_SCHEMA.COLUMNS
+    WHERE table_name = ${migrationCondition.type}
+        AND table_schema = ${migrationCondition.schema}
+        AND column_name = ${migrationCondition.column}
+);`;
+
+                    if (res.length != 1) {
+                        throw new Error("Invalid exists query")
+                    }
+
+                    if (res[0].exists) {
+                        needed = false;
+                    }
+                    break;
+                }
+                default: {
+                    throw new Error("Unhandled migration")
                 }
 
-                if (res[0].exists) {
-                    needed = false;
-                }
             }
+
+
         }
 
 
