@@ -53,6 +53,15 @@ async function cleanupAuthStates(): Promise<number> {
 
 }
 
+type RefreshCache = {
+  todo: number
+}
+
+async function refreshCache(): Promise<RefreshCache> {
+  //TODO
+  return { todo: 1 }
+}
+
 interface CronJob<T> {
   promise: Promise<T>
   name: string
@@ -89,7 +98,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       promise: cleanupAuthStates()
     }
 
-    const cronjobs: CronJob<unknown>[] = [refreshDataCronJob, cleanupAuthStatesCronJob]
+    const refreshCacheCronJob: CronJob<RefreshCache> = {
+      name: "refresh_cache",
+      promise: refreshCache()
+    }
+
+    const cronjobs: CronJob<unknown>[] = [refreshDataCronJob, cleanupAuthStatesCronJob, refreshCacheCronJob]
 
     const promise_data: unknown[] = await Promise.all(cronjobs.map(cronjob => cronjob.promise))
 
