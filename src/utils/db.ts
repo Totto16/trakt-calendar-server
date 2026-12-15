@@ -286,6 +286,16 @@ RETURNING *;`;
     return data[0] as TraktCache
 }
 
+export async function getAllTraktCaches(): Promise<TraktCache[]> {
+
+    const sql = getDb();
+
+    const data = await sql`SELECT * FROM ${sql.unsafe(TRAKT_CACHE_TABLE)};`;
+
+    return data as TraktCache[]
+}
+
+
 
 
 

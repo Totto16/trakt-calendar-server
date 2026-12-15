@@ -14,19 +14,37 @@ type TimeRangeMinute = {
 }
 
 type TimeRangeSecond = {
-    range: "s"
+    range: "sec"
     amount: number
 }
 
+type TimeRangeDay = {
+    range: "day"
+    amount: number
+}
 
-export type TimeRange = TimeRangeMinute | TimeRangeSecond
+type TimeRangeHour = {
+    range: "hour"
+    amount: number
+}
 
+export type TimeRange = TimeRangeDay | TimeRangeHour | TimeRangeMinute | TimeRangeSecond
+
+
+const MS_TO_S = 1000
+const MIN_TO_S = 60
+const HOUR_TO_MIN = 60
+const DAY_TO_HOUR = 24
 
 export function addToDate(date: Date, range: TimeRange): Date {
-    if (range.range == "min") {
-        return new Date(date.getTime() + (range.amount * 60 * 1000));
-    } else if (range.range == "s") {
-        return new Date(date.getTime() + (range.amount * 1000));
+    if (range.range == "sec") {
+        return new Date(date.getTime() + (range.amount * MS_TO_S));
+    } else if (range.range == "min") {
+        return new Date(date.getTime() + (range.amount * MIN_TO_S * MS_TO_S));
+    } else if (range.range == "hour") {
+        return new Date(date.getTime() + (range.amount * HOUR_TO_MIN * MIN_TO_S * MS_TO_S));
+    } else if (range.range == "day") {
+        return new Date(date.getTime() + (range.amount * DAY_TO_HOUR * HOUR_TO_MIN * MIN_TO_S * MS_TO_S));
     }
 
     throw new Error("Invalid time range")

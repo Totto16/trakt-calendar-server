@@ -1,6 +1,6 @@
 // api/cron.ts
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { deleteState, getAllAuthStates, getAllUsers, type AuthState, type User } from "../../src/utils/db";
+import { deleteState, getAllAuthStates, getAllTraktCaches, getAllUsers, type AuthState, type TraktCache, type User } from "../../src/utils/db";
 import { refreshDataForUser, type RefreshDataEntry } from "../../src/utils/fetch";
 import { addToDate, type TimeRange } from "../../src/utils/date";
 import { sql_peel } from "../../src/utils/sql";
@@ -35,7 +35,7 @@ const AUTH_STATE_VALID_RANGE: TimeRange = { range: "min", amount: 5 }
 
 async function cleanupAuthStates(): Promise<number> {
 
-  const authStates = await getAllAuthStates()
+  const authStates: AuthState[] = await getAllAuthStates()
 
   const now = new Date()
 
@@ -53,13 +53,74 @@ async function cleanupAuthStates(): Promise<number> {
 
 }
 
-type RefreshCache = {
-  todo: number
+type RefreshCacheEntry = {
+  total: number
+  ok: number
+  failed: number
 }
 
-async function refreshCache(): Promise<RefreshCache> {
+
+type CacheUpdateResult = "ok" | "err"
+
+async function updateTraktCache(cache: TraktCache): Promise<CacheUpdateResult> {
+
   //TODO
-  return { todo: 1 }
+
+  return "err"
+
+}
+
+const CACHE_STATE_VALID_RANGE: TimeRange = { range: "day", amount: 30 }
+
+
+async function refreshTraktCache(): Promise<RefreshCacheEntry> {
+
+
+  const traktCaches: TraktCache[] = await getAllTraktCaches()
+
+  const now = new Date()
+
+  const toUpdate: TraktCache[] = []
+
+  for (const traktCache of traktCaches) {
+    if (sql_peel(traktCache.needs_update) || addToDate(sql_peel(traktCache.last_updated), CACHE_STATE_VALID_RANGE).getTime() < now.getTime()) {
+      toUpdate.push(traktCache)
+    }
+  }
+
+  const result: CacheUpdateResult[] = await Promise.all(toUpdate.map(upd => updateTraktCache(upd)))
+
+  const [ok, failed] = result.reduce<[number, number]>(([ok, err], val) => {
+    if (val == "ok") {
+      return [ok + 1, err]
+    }
+    return [ok, err + 1]
+  }, [0, 0])
+
+  return { total: toUpdate.length, ok, failed }
+
+
+}
+
+async function refreshTraktTranslateCache(): Promise<RefreshCacheEntry> {
+  //TODO
+  return { total: 0, failed: 0, ok: 0 }
+}
+
+type RefreshCache = {
+  cache: RefreshCacheEntry
+  translate_cache: RefreshCacheEntry
+}
+
+
+async function refreshCache(): Promise<RefreshCache> {
+
+  const [cache, translate_cache] = await Promise.all([refreshTraktCache(), refreshTraktTranslateCache()])
+
+  return {
+    cache,
+    translate_cache
+  }
 }
 
 interface CronJob<T> {
