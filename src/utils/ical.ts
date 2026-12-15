@@ -26,7 +26,7 @@ interface ShowData {
   trakt_id: SQLPeeledType<TraktId>
 }
 
-function createShowEvent(calendar: ICalCalendar, data: ShowData, showCategory: ICalCategory): void {
+function createShowEvent(calendar: ICalCalendar, data: ShowData, showCategory: ICalCategory, language: string): void {
   const event = calendar.createEvent({
     start: data.start,
     summary: `${data.show.title} S${data.episode.season.toString().padStart(2, "0")}E${data.episode.number.toString().padStart(2, "0")}`,
@@ -54,6 +54,7 @@ function createShowEvent(calendar: ICalCalendar, data: ShowData, showCategory: I
 
   event.x("X-TRAKT-ID", data.trakt_id.toString() ?? "<NONE>")
   event.x("X-TRAKT-TYPE", "show")
+  event.x("X-LANGUAGE", language.toUpperCase())
 }
 
 interface MovieData {
@@ -64,7 +65,7 @@ interface MovieData {
   trakt_id: SQLPeeledType<TraktId>
 }
 
-function createMovieEvent(calendar: ICalCalendar, data: MovieData, movieCategory: ICalCategory): void {
+function createMovieEvent(calendar: ICalCalendar, data: MovieData, movieCategory: ICalCategory, language: string): void {
   const event = calendar.createEvent({
     start: data.start,
     summary: data.movie.title,
@@ -81,6 +82,7 @@ function createMovieEvent(calendar: ICalCalendar, data: MovieData, movieCategory
 
   event.x("X-TRAKT-ID", data.trakt_id.toString() ?? "<NONE>")
   event.x("X-TRAKT-TYPE", "movie")
+  event.x("X-LANGUAGE", language.toUpperCase())
 }
 
 
@@ -110,12 +112,14 @@ export function generateCalendar(shows: AnyShow[], movies: AnyMovie[], options: 
     throw new Error("Missing HOSTNAME")
   }
 
+  const language = options ? options.language : "en"
+
   const calendar = ical({
     name: "Trakt Calendar",
     timezone: "UTC",
     color: COLOR_OLD,
     description: "Trakt Calendar",
-    prodId: `//${process.env.HOSTNAME}//trakt-calendar-server//${options ? options.language.toUpperCase() : "EN"}`,
+    prodId: `//${process.env.HOSTNAME}//trakt-calendar-server//${language.toUpperCase()}`,
 
     source: "https://trakt.tv/",
 
@@ -152,7 +156,6 @@ export function generateCalendar(shows: AnyShow[], movies: AnyMovie[], options: 
         url = new URL(`https://app.trakt.tv/shows/${item.episode.ids.slug}?season=${item.original.episode.season}&view=episode&episode=${item.original.episode.number}`)
       }
 
-      //TODO: add more info
       createShowEvent(calendar, {
         start: dayjs(item.original.first_aired).toDate(),
         end: item.episode.runtime ? dayjs(item.original.first_aired).add(item.episode.runtime, "minutes").toDate() : null,
@@ -167,7 +170,7 @@ export function generateCalendar(shows: AnyShow[], movies: AnyMovie[], options: 
           title: item.original.show.title
         },
         trakt_id
-      }, showCategory)
+      }, showCategory, language)
     } else {
       if (!item.first_aired || !item.episode) continue
 
@@ -187,7 +190,7 @@ export function generateCalendar(shows: AnyShow[], movies: AnyMovie[], options: 
           title: item.show.title
         },
         trakt_id
-      }, showCategory)
+      }, showCategory, language)
 
 
     }
@@ -206,7 +209,7 @@ export function generateCalendar(shows: AnyShow[], movies: AnyMovie[], options: 
         start: dayjs(item.original.released).toDate(),
         movie: { title: item.original.movie.title, },
         trakt_id
-      }, movieCategory)
+      }, movieCategory, language)
 
     } else {
 
@@ -218,7 +221,7 @@ export function generateCalendar(shows: AnyShow[], movies: AnyMovie[], options: 
         start: dayjs(item.released).toDate(),
         movie: { title: item.movie.title, },
         trakt_id
-      }, movieCategory)
+      }, movieCategory, language)
 
 
     }
