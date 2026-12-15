@@ -32,16 +32,27 @@ async function getJSONBlobOr<T>(pathname: string, def: T): Promise<T> {
     return await new Response(result.stream).json() as T;
 }
 
-type ID = string | number | TraktId
+export type UpdateStats = {
+    new: number
+    changed: number
+}
 
-async function updateArrayBlob<T>(pathname: string, array: T[], idFn: (entry: T) => ID | null | undefined): Promise<number> {
+async function updateArrayBlob<T>(pathname: string, array: T[], idFn: (entry: T) => TraktId | null | undefined): Promise<UpdateStats> {
     const previous = await getJSONBlobOr<T[]>(pathname, [])
 
-    const newData = []
-    const ids: Set<ID> = new Set()
+    const newData: T[] = []
+    const ids: Set<TraktId> = new Set()
+
+    const dataMap: Map<TraktId, T> = new Map()
+    const changed: Set<TraktId> = new Set()
+
+    function isTheSame(a: T, b: T): boolean {
+        //TODO: use a better method then json stringify
+        return JSON.stringify(a) == JSON.stringify(b)
+    }
 
     //NOTE: use newer ones first, so that updates to the data get used first, and than the old data gets added
-    for (const data of [...array, ...previous]) {
+    for (const [data, prev] of [...array.map(a => [a, false]), ...previous.map(b => [b, true])] as ([T, boolean])[]) {
         const id = idFn(data)
         if (id === null || id === undefined) {
             continue;
@@ -49,15 +60,26 @@ async function updateArrayBlob<T>(pathname: string, array: T[], idFn: (entry: T)
 
         if (!ids.has(id)) {
             newData.push(data)
+            dataMap.set(id, data)
             ids.add(id)
+        } else {
+            if (prev) {
+                const b = dataMap.get(id);
+                if (b && !isTheSame(data, b)) {
+                    changed.add(id)
+                }
+            }
         }
     }
+
+    //TODO
+    //mark all data in changed as needs update in the cache
 
     const _result = await put(pathname, JSON.stringify(newData), { access: "private", allowOverwrite: true, contentType: 'application/json', })
 
     const addedAmount = newData.length - previous.length;
 
-    return addedAmount
+    return { new: addedAmount, changed: changed.size, }
 
 }
 
@@ -73,15 +95,15 @@ export async function getAllEntries(user: User): Promise<[Show[], Movie[]]> {
 }
 
 
-function getMovieId(movie: Movie): ID | null | undefined {
+function getMovieId(movie: Movie): TraktId | null | undefined {
     return movie.movie.ids.trakt
 }
 
-function getShowId(show: Show): ID | null | undefined {
+function getShowId(show: Show): TraktId | null | undefined {
     return show.episode.ids.trakt
 }
 
-export async function addNewEntries(user: User, entries: [Show[], Movie[]]): Promise<[number, number]> {
+export async function addNewEntries(user: User, entries: [Show[], Movie[]]): Promise<[UpdateStats, UpdateStats]> {
     const [shows, movies] = entries
     const { episodesFile, moviesFile } = getUserFilenames(user);
 

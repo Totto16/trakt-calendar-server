@@ -1,6 +1,6 @@
 import { fetchTraktCalendar, refreshAccessToken, type Movie, type Show } from "../services/trakt";
 import { updateUser, type User } from "./db";
-import { addNewEntries } from "./blob";
+import { addNewEntries, type UpdateStats } from "./blob";
 import { fixDate } from "./date";
 import { sql_timestampZ, sql_text, sql_peel } from "./sql";
 
@@ -30,8 +30,8 @@ export async function getCurrentToken(user: User, force_token_refresh: boolean):
 }
 
 export interface RefreshDataEntry {
-    shows: number,
-    movies: number
+    shows: UpdateStats,
+    movies: UpdateStats
 }
 
 export async function refreshDataForUser(user: User, days: number, force_token_refresh: boolean = false): Promise<RefreshDataEntry> {
