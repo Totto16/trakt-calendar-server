@@ -40,9 +40,9 @@ function createShowEvent(calendar: ICalCalendar, data: ShowData, showCategory: I
   if (data.network) {
     event.location(data.network)
   }
-  if (data.images) {
+  /* if (data.images) {
     event.attachments(data.images)
-  }
+  } */
 
   //TODO: set to the last data get state
   // event.stamp()
