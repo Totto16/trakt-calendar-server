@@ -1,3 +1,4 @@
+import { AxiosError } from "axios"
 import { getSummaryEpisode, getSummaryMovie, getSummaryShow, to_trakt_id, type EpisodeSummary, type Movie, type MovieSummary, type Show, type ShowSummary, type TraktId } from "../services/trakt"
 import { getTraktCacheEntryFor, setTraktCacheEntryFor, type SummaryFor } from "./blob"
 import { addToDate, type TimeRange } from "./date"
@@ -57,57 +58,93 @@ type EpisodeData = {
 type FillOptions<T extends TraktType> = T extends TraktType.episode ? FillOptionsRaw<T> & { map: Map<SQLPeeledType<TraktId>, EpisodeData> }
     : FillOptionsRaw<T>
 
-function isRateLimitError(err: unknown): boolean {
-    //TODO: detect rate limit errors
+function isRateLimitError(err: unknown): err is AxiosError {
+    if (err instanceof AxiosError) {
+        if (err.response?.status === 429) {
+            return true
+        }
+    }
     return false;
 }
 
-async function fillEntries<T extends TraktType>(user: User, type: T, ids: Set<SQLPeeledType<TraktId>>, options: FillOptions<T>): Promise<boolean> {
+function parseIntSafe(value: string | undefined | null): number | null {
+    if (value === undefined || value === null) {
+        return null;
+    }
 
+    const result = parseInt(value)
+    if (isNaN(result)) {
+        return null
+    }
+
+    return result
+}
+
+type EntryResultOk = {
+    type: "ok"
+}
+
+type EntryResultErr = {
+    type: "err"
+    err: Error
+}
+
+type EntryResultAborted = {
+    type: "aborted"
+}
+
+type EntryResultRateLimited = {
+    type: "rate_limited"
+    retry_after: null | TimeRange
+}
+
+
+type EntryResult = EntryResultOk | EntryResultErr | EntryResultRateLimited | EntryResultAborted
+
+export async function processEntries<T extends TraktType>(user: User, type: T, id: SQLPeeledType<TraktId>, options: FillOptions<T>): Promise<EntryResult> {
     try {
         switch (type) {
             case TraktType.show: {
-                for (const id of ids) {
-                    const token = await getCurrentToken(user, false)
-                    const trakt_id = to_trakt_id(id)
-                    const summary = await getSummaryShow(token, trakt_id)
-                    const canProceed = await Promise.all([(options as FillOptions<TraktType.show>).callback(trakt_id, summary), addTraktCacheEntryFor<TraktType.show>(type, trakt_id, summary)])
-                    if (!canProceed) {
-                        return false
-                    }
+                const token = await getCurrentToken(user, false)
+                const trakt_id = to_trakt_id(id)
+                const summary = await getSummaryShow(token, trakt_id)
+                const [canProceed, _] = await Promise.all([(options as FillOptions<TraktType.show>).callback(trakt_id, summary), addTraktCacheEntryFor<TraktType.show>(type, trakt_id, summary)])
+                if (!canProceed) {
+                    return { type: "aborted" }
                 }
-                return true;
+
+                return { "type": "ok" };
             }
             case TraktType.episode: {
-                for (const id of ids) {
-                    const token = await getCurrentToken(user, false)
-                    const trakt_id = to_trakt_id(id)
 
-                    const entry = (options as FillOptions<TraktType.episode>).map.get(id)
+                const token = await getCurrentToken(user, false)
+                const trakt_id = to_trakt_id(id)
 
-                    if (entry == undefined) {
-                        throw new Error("Invalid get of episode")
-                    }
+                const entry = (options as FillOptions<TraktType.episode>).map.get(id)
 
-                    const summary = await getSummaryEpisode(token, entry.show_id, entry.season, entry.episode)
-                    const canProceed = await Promise.all([(options as FillOptions<TraktType.episode>).callback(trakt_id, summary), addTraktCacheEntryFor<TraktType.episode>(type, trakt_id, summary)])
-                    if (!canProceed) {
-                        return false
-                    }
+                if (entry == undefined) {
+                    throw new Error("Invalid get of episode")
                 }
-                return true;
+
+                const summary = await getSummaryEpisode(token, entry.show_id, entry.season, entry.episode)
+                const [canProceed, _] = await Promise.all([(options as FillOptions<TraktType.episode>).callback(trakt_id, summary), addTraktCacheEntryFor<TraktType.episode>(type, trakt_id, summary)])
+                if (!canProceed) {
+                    return { type: "aborted" }
+                }
+
+                return { "type": "ok" };
             }
             case TraktType.movie: {
-                for (const id of ids) {
-                    const token = await getCurrentToken(user, false)
-                    const trakt_id = to_trakt_id(id)
-                    const summary = await getSummaryMovie(token, trakt_id)
-                    const canProceed = await Promise.all([(options as FillOptions<TraktType.movie>).callback(trakt_id, summary), addTraktCacheEntryFor<TraktType.movie>(type, trakt_id, summary)])
-                    if (!canProceed) {
-                        return false
-                    }
+
+                const token = await getCurrentToken(user, false)
+                const trakt_id = to_trakt_id(id)
+                const summary = await getSummaryMovie(token, trakt_id)
+                const [canProceed, _] = await Promise.all([(options as FillOptions<TraktType.movie>).callback(trakt_id, summary), addTraktCacheEntryFor<TraktType.movie>(type, trakt_id, summary)])
+                if (!canProceed) {
+                    return { type: "aborted" }
                 }
-                return true;
+
+                return { "type": "ok" };
             }
             default: {
                 throw new Error("Invalid trakt type")
@@ -116,13 +153,26 @@ async function fillEntries<T extends TraktType>(user: User, type: T, ids: Set<SQ
 
     } catch (err) {
         if (isRateLimitError(err)) {
-            return false;
+            // see: https://developer.trakt.tv/docs/rate-limiting
+            const retry_after = parseIntSafe(err.response?.headers["Retry-After"] as string | undefined);
+
+            return { type: "rate_limited", retry_after: retry_after ? { range: "sec", amount: retry_after } : null };
         }
 
-        throw err
+        return { type: "err", err: err as Error }
     }
 
+}
 
+async function fillEntries<T extends TraktType>(user: User, type: T, ids: Set<SQLPeeledType<TraktId>>, options: FillOptions<T>): Promise<EntryResult> {
+    for (const id of ids) {
+        const result = await processEntries(user, type, id, options)
+        if (result.type != "ok") {
+            return result
+        }
+    }
+
+    return { type: "ok" };
 }
 
 export type ExtendedShow = {
@@ -245,8 +295,6 @@ export async function extendEntries(originalShows: Show[], originalMovies: Movie
                 const now = new Date()
 
                 return (stopAt.getTime() >= now.getTime());
-
-
             }
 
             const fillOptions = type == TraktType.episode ? {
