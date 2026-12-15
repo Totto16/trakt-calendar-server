@@ -4,6 +4,7 @@ import dayjs from "dayjs"
 import { type AnyShow, type AnyMovie, isExtendedShow, isExtendedMovie } from "./cache"
 import { sql_peel, type SQLPeeledType } from "./sql"
 import type { TraktId } from "../services/trakt"
+import type { User } from "./db"
 
 const COLOR_OLD = "#9e49c3"
 // const COLOR_NEW = "#5135a4"
@@ -98,8 +99,27 @@ function isNull<T>(n: T | null): n is null {
   return n === null
 }
 
-export function generateCalendar(shows: AnyShow[], movies: AnyMovie[]): string {
-  const calendar = ical({ name: "Trakt Calendar", timezone: "UTC" })
+type GenerateOptions = {
+  language: string
+  user: User
+}
+
+export function generateCalendar(shows: AnyShow[], movies: AnyMovie[], options: GenerateOptions | null): string {
+
+  if (!process.env.HOSTNAME) {
+    throw new Error("Missing HOSTNAME")
+  }
+
+  const calendar = ical({
+    name: "Trakt Calendar",
+    timezone: "UTC",
+    color: COLOR_OLD,
+    description: "Trakt Calendar",
+    prodId: `//${process.env.HOSTNAME}//trakt-calendar-server//${options ? options.language.toUpperCase() : "EN"}`,
+
+    source: "https://trakt.tv/",
+
+  })
 
   //NOTE: google calendar doesn't support color, even if there are RFC's specifying how to use it, apple uses a custom "X-" identifier for color
   // COLOR     Property     RFC 7986 section 5.9. COLOR Property
@@ -107,6 +127,11 @@ export function generateCalendar(shows: AnyShow[], movies: AnyMovie[]): string {
   calendar.color(COLOR_OLD)
   calendar.x("X-CALENDAR-COLOR", COLOR_OLD)
   calendar.x("X-COLOR", COLOR_OLD)
+
+  if (options) {
+    calendar.url(new URL((`https://${process.env.HOSTNAME}/api/v2/ical?user_id=${sql_peel(options.user.user_id)}}&secret=${sql_peel(options.user.secret)}&language=${options.language}`)).toString())
+  }
+
 
   const showCategory = new ICalCategory({ name: "SHOW" })
 
