@@ -35,14 +35,14 @@ function createShowEvent(calendar: ICalCalendar, data: ShowData, showCategory: I
 
 
   event.uid(`trakt-show-${data.trakt_id.toString()}`)
-  event.class(ICalEventClass.PRIVATE)
+  event.class(ICalEventClass.PUBLIC)
   event.categories([showCategory])
   if (data.network) {
     event.location(data.network)
   }
-  /* if (data.images) {
+  if (data.images) {
     event.attachments(data.images)
-  } */
+  }
 
   //TODO: set to the last data get state
   // event.stamp()
@@ -73,7 +73,7 @@ function createMovieEvent(calendar: ICalCalendar, data: MovieData, movieCategory
 
 
   event.uid(`trakt-movie-${data.trakt_id.toString()}`)
-  event.class(ICalEventClass.PRIVATE)
+  event.class(ICalEventClass.PUBLIC)
   event.categories([movieCategory])
   // event.location()
   // event.organizer()
