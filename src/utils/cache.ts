@@ -45,7 +45,7 @@ async function addTraktCacheEntryFor<T extends TraktType>(type: T, trakt_id: Tra
 
 
 type FillOptionsRaw<T extends TraktType> = {
-    callback: (id: TraktId, entry: SummaryFor<T>) => Promise<boolean>
+    callback: (id: TraktId, entry: SummaryFor<T>) => Promise<boolean> | boolean
 }
 
 type EpisodeData = {
@@ -222,7 +222,7 @@ export async function extendEntries(originalShows: Show[], originalMovies: Movie
         //TODO: maybe use batches?
         for (const type of [TraktType.show, TraktType.episode, TraktType.movie]) {
 
-            const callback = async <T extends TraktType>(id: TraktId, entry: SummaryFor<T>): Promise<boolean> => {
+            const callback = <T extends TraktType>(id: TraktId, entry: SummaryFor<T>): boolean => {
 
                 switch (type) {
                     case TraktType.show: {
