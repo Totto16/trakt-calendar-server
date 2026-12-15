@@ -1,5 +1,5 @@
 import { neon, types } from "@neondatabase/serverless";
-import type { SQLBigInt, SQLBigIntPeeledType, SQLChar, SQLDefault, SQLEnum, SQLNotNull, SQLPrimaryKey, SQLSerial, SQLTable, SQLText, SQLTimestampZ, SQLTypeFor, SQLUnique, SQLUUID, SQLVarChar } from "./sql";
+import type { SQLBigInt, SQLBigIntPeeledType, SQLBoolean, SQLChar, SQLDefault, SQLEnum, SQLNotNull, SQLPrimaryKey, SQLSerial, SQLTable, SQLText, SQLTimestampZ, SQLTypeFor, SQLUnique, SQLUUID, SQLVarChar } from "./sql";
 
 
 export interface User extends SQLTable<"User"> {
@@ -189,6 +189,7 @@ export interface TraktCache extends SQLTable<"TraktCache"> {
     type: SQLNotNull<SQLEnum<TraktType>>,
     cache_id: SQLDefault<SQLNotNull<SQLUnique<SQLUUID>>, "gen_random_uuid()">,
     last_updated: SQLDefault<SQLNotNull<SQLTimestampZ>, "now()">
+    needs_update: SQLDefault<SQLNotNull<SQLBoolean>, "FALSE">
 }
 
 
@@ -197,6 +198,7 @@ export interface TraktTranslateCache extends SQLTable<"TraktTranslateCache"> {
     language: SQLNotNull<SQLChar<2>>,
     cache_id: SQLDefault<SQLNotNull<SQLUnique<SQLUUID>>, "gen_random_uuid()">,
     last_updated: SQLDefault<SQLNotNull<SQLTimestampZ>, "now()">
+    needs_update: SQLDefault<SQLNotNull<SQLBoolean>, "FALSE">
 
     __primary_key: [
         "trakt_id",

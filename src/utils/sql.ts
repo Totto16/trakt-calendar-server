@@ -62,6 +62,10 @@ export type SQLBigInt = SQLType<number | bigint, SQLBigIntPeeledType, "BigInt">
 
 type _p6 = Expect<Equal<SQLPeeledType<SQLBigInt>, number | bigint>>;
 
+export type SQLBoolean = SQLType<boolean, boolean, "Boolean">
+
+type _p7 = Expect<Equal<SQLPeeledType<SQLBoolean>, boolean>>;
+
 type StringEnum = `${string}`;
 
 export type SQLEnum<T extends StringEnum> = SQLTypeWithAnnotation<T, string, "Enum", {

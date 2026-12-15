@@ -1,0 +1,2 @@
+ALTER TABLE public.trakt_cache
+ADD COLUMN needs_update BOOLEAN NOT NULL DEFAULT TRUE;
