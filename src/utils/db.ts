@@ -270,6 +270,23 @@ RETURNING *;`;
     return data[0] as TraktCache
 }
 
+export async function updateTraktCacheSetNeedsUpdate(trakt_id: SQLTypeFor<TraktCache["trakt_id"]>, needs_update: SQLTypeFor<TraktCache["needs_update"]>): Promise<TraktCache> {
+
+    const sql = getDb();
+
+    const data = await sql`UPDATE ${sql.unsafe(TRAKT_CACHE_TABLE)}
+SET needs_update = ${needs_update},
+WHERE   trakt_id = ${trakt_id}
+RETURNING *;`;
+
+    if (data.length != 1) {
+        throw new Error("Error updating trakt_cache")
+    }
+
+    return data[0] as TraktCache
+}
+
+
 
 
 //TODO: maybe use neon auth

@@ -2,8 +2,8 @@
 
 import { get, put } from "@vercel/blob";
 import type { EpisodeSummary, EpisodeTranslation, Movie, MovieSummary, MovieTranslation, Show, ShowSummary, ShowTranslation, TraktId } from "../services/trakt";
-import type { TraktType, User } from "./db";
-import { sql_peel } from "./sql";
+import { updateTraktCacheSetNeedsUpdate, type TraktType, type User } from "./db";
+import { sql_boolean, sql_peel } from "./sql";
 
 
 function getUserFilenames(user: User) {
@@ -35,6 +35,16 @@ async function getJSONBlobOr<T>(pathname: string, def: T): Promise<T> {
 export type UpdateStats = {
     new: number
     changed: number
+}
+
+async function markAsChangedCache(id: TraktId): Promise<void> {
+
+    await Promise.all([updateTraktCacheSetNeedsUpdate(id, sql_boolean(true)),
+        //TODO 
+        //  updateTraktTranslateCacheSetNeedsUpdate(id, sql_boolean(true))
+
+    ])
+
 }
 
 async function updateArrayBlob<T>(pathname: string, array: T[], idFn: (entry: T) => TraktId | null | undefined): Promise<UpdateStats> {
@@ -72,8 +82,8 @@ async function updateArrayBlob<T>(pathname: string, array: T[], idFn: (entry: T)
         }
     }
 
-    //TODO
     //mark all data in changed as needs update in the cache
+    await Promise.all([...changed].map((id) => markAsChangedCache(id)))
 
     const _result = await put(pathname, JSON.stringify(newData), { access: "private", allowOverwrite: true, contentType: 'application/json', })
 

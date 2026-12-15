@@ -127,9 +127,14 @@ export function sql_timestampZ(date: SQLPeeledType<SQLTimestampZ>): SQLTimestamp
 }
 
 export function sql_serial(serial: SQLPeeledType<SQLSerial>): SQLSerial {
-
     // noop
     return serial as unknown as SQLSerial
+
+}
+
+export function sql_boolean(bool: SQLPeeledType<SQLBoolean>): SQLBoolean {
+    // noop
+    return bool as unknown as SQLBoolean
 
 }
 
