@@ -47,3 +47,4 @@ Thumbs.db
 .vercel
 
 src/generated/
+src/package.ts

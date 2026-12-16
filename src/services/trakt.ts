@@ -2,6 +2,7 @@
 import axios, { type RawAxiosRequestHeaders } from 'axios'
 import { global_stats } from '../utils/globals'
 import type { TraktCache } from '../utils/db'
+import { packageInfo } from "../package"
 
 const TRAKT_API = 'https://api.trakt.tv'
 const TRAKT_AUTH_API = 'https://auth.trakt.tv'
@@ -57,7 +58,7 @@ interface MovieV0 {
 export type Movie = MovieV0 /* | MovieV1 */
 
 
-const USER_AGENT = "com.github.Totto16/trakt-calendar-server/1.2.0"
+const USER_AGENT = `com.github.Totto16/${packageInfo.name}/${packageInfo.version}`
 
 type RequiredOauth<T> = T;
 
