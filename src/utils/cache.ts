@@ -1,5 +1,5 @@
 import { AxiosError } from "axios"
-import { getEpisodeTranslation, getMovieTranslation, getShowTranslation, getSummaryEpisode, getSummaryMovie, getSummaryShow, to_trakt_id, type EpisodeSummary, type EpisodeTranslation, type Movie, type MovieSummary, type MovieTranslation, type Show, type ShowSummary, type ShowTranslation, type TraktId } from "../services/trakt"
+import { getEpisodeTranslation, getMovieTranslation, getShowTranslation, getSummaryEpisode, getSummaryMovie, getSummaryShow, to_trakt_id, type EpisodeSummary, type EpisodeTranslation, type EpisodeTranslationSingle, type Movie, type MovieSummary, type MovieTranslation, type MovieTranslationSingle, type Show, type ShowSummary, type ShowTranslation, type ShowTranslationSingle, type TraktId } from "../services/trakt"
 import { getTraktCacheEntryFor, getTraktTranslateCacheEntryFor, setTraktCacheEntryFor, setTraktTranslateCacheEntryFor, type SummaryFor, type TranslationFor } from "./blob"
 import { addToDateFrac, type TimeRange } from "./date"
 import { addTraktCache, addTraktEpisodeMap, addTraktTranslateCache, getCacheEntries, getTraktEpisodeMap, getTranslateCacheEntries, TraktType, updateTraktCacheSetAsUpdated, type TraktCache, type TraktTranslateCache } from "./db"
@@ -310,8 +310,8 @@ export type ExtendedMovie = {
 export type AnyShow = Show | ExtendedShow
 
 type AllShowTranslation = {
-    show: ShowTranslation | null
-    episode: EpisodeTranslation | null
+    show: ShowTranslationSingle | null
+    episode: EpisodeTranslationSingle | null
 }
 
 export type TranslatedShow = {
@@ -324,7 +324,7 @@ export type AnyMovie = Movie | ExtendedMovie
 
 export type TranslatedMovie = {
     movie: AnyMovie
-    translation: MovieTranslation | null
+    translation: MovieTranslationSingle | null
 }
 
 
@@ -355,7 +355,25 @@ async function persistEpisodeMap(episodesMap: Map<SQLPeeledType<TraktId>, Episod
 
     }))
 
+}
 
+interface HasLanguage {
+    language: string
+}
+
+function getTranslationForLanguage<T extends HasLanguage>(language: string, entries: T[] | null): T | null {
+    if (entries === null) {
+        return null;
+    }
+
+    for (const entry of entries) {
+        if (entry.language == language) {
+            return entry;
+        }
+    }
+
+
+    return null;
 }
 
 export async function extendEntries(originalShows: Show[], originalMovies: Movie[], options: ExtendOptions): Promise<[TranslatedShow[], TranslatedMovie[]]> {
@@ -555,8 +573,8 @@ export async function extendEntries(originalShows: Show[], originalMovies: Movie
                 showImpl = show
             }
 
-            const showTranslationEntry = cachedShowTranslations.get(sql_peel(show.show.ids.trakt)) ?? null
-            const episodeTranslationEntry = cachedEpisodeTranslations.get(sql_peel(show.episode.ids.trakt)) ?? null
+            const showTranslationEntry = getTranslationForLanguage(options.language, cachedShowTranslations.get(sql_peel(show.show.ids.trakt)) ?? null)
+            const episodeTranslationEntry = getTranslationForLanguage(options.language, cachedEpisodeTranslations.get(sql_peel(show.episode.ids.trakt)) ?? null)
             const translations: AllShowTranslation | null = { episode: episodeTranslationEntry, show: showTranslationEntry }
 
             shows.push({ show: showImpl, translations })
@@ -581,7 +599,7 @@ export async function extendEntries(originalShows: Show[], originalMovies: Movie
                 movieImpl = movie
             }
 
-            const translation: MovieTranslation | null = cachedMovieTranslations.get(sql_peel(movie.movie.ids.trakt)) ?? null
+            const translation: MovieTranslationSingle | null = getTranslationForLanguage(options.language, cachedMovieTranslations.get(sql_peel(movie.movie.ids.trakt)) ?? null)
 
 
             movies.push({ movie: movieImpl, translation })

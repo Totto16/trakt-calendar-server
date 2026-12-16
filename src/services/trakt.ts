@@ -266,10 +266,16 @@ export async function getSummaryEpisode(
 }
 
 //TODO
-export type MovieTranslation = {
-  todo: number
-  movie: 1
+export type MovieTranslationSingle = {
+  "title": string | null,
+  "overview": string | null,
+  "tagline": string | null,
+  "language": string,
+  "country": string
+
 }
+
+export type MovieTranslation = MovieTranslationSingle[]
 
 export async function getMovieTranslation(
   token: OptionalOauth<string>,
@@ -293,11 +299,16 @@ export async function getMovieTranslation(
 }
 
 
-//TODO
-export type ShowTranslation = {
-  todo: number
-  show: 1
+export type ShowTranslationSingle = {
+  "title": string | null,
+  "overview": string | null,
+  "tagline": string | null,
+  "language": string,
+  "country": string
+
 }
+
+export type ShowTranslation = ShowTranslationSingle[]
 
 export async function getShowTranslation(
   token: OptionalOauth<string>,
@@ -321,11 +332,20 @@ export async function getShowTranslation(
 }
 
 
-//TODO
-export type EpisodeTranslation = {
-  todo: number
-  eps: 1
+
+
+export type EpisodeTranslationSingle = {
+  "title": string | null,
+  "overview": string | null,
+  "language": string,
+  "country": string
 }
+
+export type EpisodeTranslation = EpisodeTranslationSingle[]
+
+
+
+
 
 export async function getEpisodeTranslation(
   token: OptionalOauth<string>,
