@@ -212,7 +212,7 @@ export type ExtendOptions = {
 
 async function persistEpisodeMap(episodesMap: Map<SQLPeeledType<TraktId>, EpisodeData>): Promise<void> {
 
-    await Promise.all((Object.entries(episodesMap) as [unknown, unknown][] as [SQLPeeledType<TraktId>, EpisodeData][]).map(async ([key, value]): Promise<void> => {
+    await Promise.all([...episodesMap.entries()].map(async ([key, value]): Promise<void> => {
 
         const entry = await getTraktEpisodeMap(sql_bigint(key))
 
@@ -236,9 +236,7 @@ export async function extendEntries(originalShows: Show[], originalMovies: Movie
     { // setup needed ids
 
         for (const show of originalShows) {
-
             need["show"].add(sql_peel(show.show.ids.trakt))
-
 
             need["episode"].add(sql_peel(show.episode.ids.trakt))
             episodesMap.set(sql_peel(show.episode.ids.trakt), {
