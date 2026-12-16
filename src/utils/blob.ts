@@ -37,13 +37,10 @@ export type UpdateStats = {
 }
 
 async function markAsChangedCache(trakt_id: TraktId): Promise<void> {
-
     await Promise.all([
         prisma.traktCache.update({ where: { trakt_id }, data: { needs_update: true } }),
-        //TODO 
-        //  updateTraktTranslateCacheSetNeedsUpdate(id, sql_boolean(true))
+        prisma.traktTranslateCache.update({ where: { trakt_id }, data: { needs_update: true } }),
     ])
-
 }
 
 async function updateArrayBlob<T>(pathname: string, array: T[], idFn: (entry: T) => TraktIdRaw | null | undefined): Promise<UpdateStats> {

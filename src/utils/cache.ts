@@ -100,6 +100,15 @@ export async function updateTraktCacheEntryFor<T extends TraktType>(type: T, tra
 }
 
 
+export async function updateTraktTranslateCacheEntryFor<T extends TraktType>(type: T, trakt_id: TraktId, translations: TranslationsFor<T>): Promise<void> {
+
+    const entry: TraktTranslateCache = await prisma.traktTranslateCache.update({ where: { trakt_id }, data: { needs_update: false, last_updated: new Date(), } })
+
+    await setTraktTranslateCacheEntryFor<T>(type, entry.cache_id, translations)
+
+}
+
+
 
 type FillOptionsRaw<E> = {
     callback: (id: TraktId, entry: E) => Promise<boolean> | boolean

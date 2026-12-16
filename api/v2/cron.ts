@@ -1,12 +1,12 @@
 // api/cron.ts
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { prisma, TraktType, type AuthState, type TraktCache, type TraktEpisodeMap, type User } from "../../src/utils/db";
+import { prisma, TraktType, type AuthState, type TraktCache, type TraktEpisodeMap, type TraktTranslateCache, type User } from "../../src/utils/db";
 import { refreshDataForUser, type RefreshDataEntry } from "../../src/utils/fetch";
 import { addToDate, addToDateFrac, type TimeRange } from "../../src/utils/date";
-import { processEntries, updateTraktCacheEntryFor, type EntryResult, type EpisodeData, type FillOptionsEntry } from "../../src/utils/cache";
+import { processEntries, processTranslationEntries, updateTraktCacheEntryFor, updateTraktTranslateCacheEntryFor, type EntryResult, type EpisodeData, type FillOptionsEntry, type FillOptionsTranslation } from "../../src/utils/cache";
 import { global_stats, initializeGlobals, type GlobalStats } from "../../src/utils/globals";
 import { type TraktId } from "../../src/services/trakt";
-import type { SummaryFor } from "../../src/utils/blob";
+import type { SummaryFor, TranslationsFor } from "../../src/utils/blob";
 
 
 interface RefreshData {
@@ -70,10 +70,17 @@ type RefreshCacheEntry = {
 
 async function updateTraktCacheImpl(cache: TraktCache, stopAt: Date, episodesMap: Map<TraktId, EpisodeData>): Promise<EntryResult> {
 
-  const callback = <T extends TraktType>(_id: TraktId, _entry: SummaryFor<T>): boolean => {
+  const callback = async <T extends TraktType>(id: TraktId, _entry: SummaryFor<T>): Promise<boolean> => {
     const now = new Date()
 
-    //TODO: set the translation cache to need updates
+    await prisma.traktTranslateCache.update({
+      where: {
+        trakt_id: id
+      },
+      data: {
+        needs_update: true
+      }
+    })
 
     return (stopAt.getTime() >= now.getTime());
   }
@@ -153,10 +160,95 @@ async function refreshTraktCache(options: RefreshOptions): Promise<RefreshCacheE
 
 }
 
-async function refreshTraktTranslateCache(): Promise<RefreshCacheEntry> {
-  //TODO
-  await (new Promise((resolve) => setTimeout(resolve, 1)))
-  return { total: 0, failed: 0, ok: 0 }
+async function updateTraktTranslateCacheImpl(cache: (TraktTranslateCache & { trakt_cache: TraktCache }), stopAt: Date, episodesMap: Map<TraktId, EpisodeData>): Promise<EntryResult> {
+
+  const callback = async <T extends TraktType>(id: TraktId, _entry: TranslationsFor<T>): Promise<boolean> => {
+    const now = new Date()
+
+    await prisma.traktTranslateCache.update({
+      where: {
+        trakt_id: id
+      },
+      data: {
+        needs_update: true
+      }
+    })
+
+    return (stopAt.getTime() >= now.getTime());
+  }
+
+  const options: FillOptionsTranslation<TraktType> = cache.trakt_cache.type == TraktType.episode ? {
+    callback,
+    map: episodesMap
+  } : {
+    callback
+  }
+
+
+  const result = await processTranslationEntries(cache.trakt_cache.type, cache.trakt_id, options, updateTraktTranslateCacheEntryFor)
+
+  return result;
+
+}
+
+
+async function refreshTraktTranslateCache(options: RefreshOptions): Promise<RefreshCacheEntry> {
+
+  const traktTranslateCaches: (TraktTranslateCache & { trakt_cache: TraktCache })[] = await prisma.traktTranslateCache.findMany({ where: {}, include: { trakt_cache: true } })
+
+  const now = new Date()
+
+  const toUpdate: (TraktTranslateCache & { trakt_cache: TraktCache })[] = []
+
+  const episodesMap: Map<TraktId, EpisodeData> = new Map<TraktId, EpisodeData>()
+
+  const episodeMapPromises: Promise<void>[] = []
+
+
+  for (const traktTranslateCache of traktTranslateCaches) {
+    if (traktTranslateCache.needs_update || addToDate(traktTranslateCache.last_updated, CACHE_STATE_VALID_RANGE).getTime() < now.getTime() || traktTranslateCache.trakt_cache.needs_update || addToDate(traktTranslateCache.trakt_cache.last_updated, CACHE_STATE_VALID_RANGE).getTime() < now.getTime()) {
+      toUpdate.push(traktTranslateCache)
+      if (traktTranslateCache.trakt_cache.cache_id == TraktType.episode) {
+        episodeMapPromises.push((async (): Promise<void> => {
+          const entry: TraktEpisodeMap | null = await prisma.traktEpisodeMap.findUnique({ where: { trakt_id: traktTranslateCache.trakt_id } })
+
+          if (entry == null) {
+            //TODO: fetch that relation by using 
+            // getShowsEpisodeSummary, but how do we get the show id for this first?
+            throw new Error("Can't get episode info for required episode!")
+          }
+
+          episodesMap.set(entry.trakt_id, {
+            show_id: entry.show_id,
+            season: entry.season,
+            episode: entry.episode
+          })
+
+        })())
+      }
+    }
+  }
+
+  // wait for episodesMap to be populated
+  await Promise.all(episodeMapPromises)
+
+
+  // stop at 90% of the runtime or at a ratelimit (ratelimit is handled internally)
+  const stopAt = addToDateFrac(options.start, options.runtime, 0.9)
+
+
+  const result: EntryResult[] = await Promise.all(toUpdate.map(upd => updateTraktTranslateCacheImpl(upd, stopAt, episodesMap)))
+
+  const [ok, failed] = result.reduce<[number, number]>(([ok, err], val) => {
+    if (val.type == "ok") {
+      return [ok + 1, err]
+    }
+    return [ok, err + 1]
+  }, [0, 0])
+
+  return { total: toUpdate.length, ok, failed }
+
+
 }
 
 type RefreshCache = {
@@ -172,7 +264,7 @@ type RefreshOptions = {
 
 async function refreshCache(options: RefreshOptions): Promise<RefreshCache> {
 
-  const [entry, translate] = await Promise.all([refreshTraktCache(options), refreshTraktTranslateCache()])
+  const [entry, translate] = await Promise.all([refreshTraktCache(options), refreshTraktTranslateCache(options)])
 
   return {
     entry,
