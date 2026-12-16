@@ -73,6 +73,8 @@ async function updateTraktCacheImpl(cache: TraktCache, stopAt: Date, episodesMap
   const callback = <T extends TraktType>(_id: TraktId, _entry: SummaryFor<T>): boolean => {
     const now = new Date()
 
+    //TODO: set the translation cache to need updates
+
     return (stopAt.getTime() >= now.getTime());
   }
 
