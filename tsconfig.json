@@ -11,15 +11,12 @@
     "types": [
       "node"
     ],
-    "sourceMap": true,
+    "sourceMap": false,
     "forceConsistentCasingInFileNames": true,
     "skipLibCheck": true
   },
   "include": [
     "src",
     "api"
-  ],
-  "files": [
-    "./eslint.config.mts"
   ]
 }
