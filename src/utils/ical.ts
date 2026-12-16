@@ -46,6 +46,7 @@ function createShowEvent(calendar: ICalCalendar, data: ShowData, showCategory: I
   event.uid(`trakt-show-${data.trakt_id.toString()}`)
   event.class(ICalEventClass.PUBLIC)
   event.categories([showCategory])
+
   if (data.network) {
     event.location(data.network)
   }
@@ -67,6 +68,9 @@ function createShowEvent(calendar: ICalCalendar, data: ShowData, showCategory: I
 
 interface MovieData {
   start: Date
+  end: Date | null,
+  url: URL | null,
+  images: string[] | null
   movie: {
     title: string
   },
@@ -79,17 +83,24 @@ function createMovieEvent(calendar: ICalCalendar, data: MovieData, movieCategory
   const event = calendar.createEvent({
     start: data.start,
     summary: data.movie.title,
-    end: null,
+    end: data.end,
     sequence: DEFAULT_SEQUENCE_NUMBER
   })
-
-
 
   event.uid(`trakt-movie-${data.trakt_id.toString()}`)
   event.class(ICalEventClass.PUBLIC)
   event.categories([movieCategory])
-  // event.location()
-  // event.organizer()
+
+  if (data.images) {
+    event.attachments(data.images)
+  }
+
+  //TODO: set to the last data get state
+  // event.stamp()
+
+  if (data.url) {
+    event.url(data.url.toString())
+  }
 
   event.x("X-TRAKT-ID", data.trakt_id.toString() ?? "<NONE>")
   event.x("X-TRAKT-TYPE", "movie")
@@ -265,9 +276,24 @@ export function generateCalendar(shows: TranslatedShow[], movies: TranslatedMovi
 
       const trakt_id = to_bigint(movie.original.movie.ids.trakt)
 
-      //TODO: add more info
+      let images: string[] | null = null
+      if (movie.movie.images?.poster) {
+        const poster: string[] = movie.movie.images?.poster.map(sc => toURL(sc)).filter<string>(sc => !isNull(sc));
+        images = poster
+      }
+
+      let url: URL | null = null
+
+      if (movie.movie.ids.slug) {
+        url = new URL(`https://app.trakt.tv/movies/${movie.movie.ids.slug}`)
+      }
+
+
       createMovieEvent(calendar, {
         start: dayjs(movie.original.released).toDate(),
+        end: movie.movie.runtime ? dayjs(movie.original.released).add(movie.movie.runtime, "minutes").toDate() : null,
+        images,
+        url,
         movie: { title: translate("title", movie.original.movie, translation), },
         translated: hasTranslation("title", movie.original.movie, translation) ? language : null,
         trakt_id
@@ -281,7 +307,9 @@ export function generateCalendar(shows: TranslatedShow[], movies: TranslatedMovi
 
       createMovieEvent(calendar, {
         start: dayjs(movie.released).toDate(),
-        movie: { title: translate("title", movie.movie, translation), },
+        end: null,
+        images: null,
+        url: null, movie: { title: translate("title", movie.movie, translation), },
         translated: hasTranslation("title", movie.movie, translation) ? language : null,
         trakt_id
       }, movieCategory)

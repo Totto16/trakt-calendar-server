@@ -128,11 +128,49 @@ export async function fetchMyTraktCalendar<T extends "shows" | "movies">(
   return response.data as (typeof type extends "shows" ? Show[] : Movie[])
 }
 
-//TODO
 export type MovieSummary = {
-  todo: number
+  "ids": TraktIds,
+  "year": number,
+  "title": string,
+  "votes"?: number,
+  "colors"?: {
+    "poster"?: string[]
+  },
+  "genres"?: string[],
+  "images"?: {
+    "logo"?: string[],
+    "thumb"?: string[],
+    "banner"?: string[],
+    "fanart"?: string[],
+    "poster"?: string[],
+    "clearart"?: string[]
+  },
+  "rating"?: number
+  "status"?: string,
+  "country"?: string,
+  "runtime": number,
+  "tagline"?: string | null,
+  "trailer": "https://youtube.com/watch?v=5Wlm-Rz8dqQ",
+  "homepage"?: string | null,
+  "language": string,
+  "overview": string,
+  "released": string,
+  "languages": string[],
+  "subgenres": string[],
+  "social_ids"?: {
+    "twitter"?: string | null,
+    "facebook"?: string | null,
+    "instagram"?: string | null,
+    "wikipedia"?: string | null
+  },
+  "updated_at": string,
+  "after_credits"?: boolean,
+  "certification"?: string | null,
+  "comment_count": number,
+  "during_credits"?: boolean,
+  "original_title"?: string,
+  "available_translations"?: string[]
 }
-
 export async function getSummaryMovie(
   token: OptionalOauth<string>,
   id: TraktId
@@ -184,21 +222,21 @@ export type ShowSummary = {
   "runtime": number,
   "tagline"?: string | null,
   "trailer"?: string,
-  "homepage"?: string,
+  "homepage"?: string | null,
   "language": string,
   "overview": string,
   "languages": string[],
   "subgenres": string[],
   "last_aired": string,
   "social_ids"?: {
-    "twitter"?: string,
-    "facebook"?: string,
-    "instagram"?: string,
-    "wikipedia"?: string
+    "twitter"?: string | null,
+    "facebook"?: string | null,
+    "instagram"?: string | null,
+    "wikipedia"?: string | null
   },
   "updated_at": string,
   "first_aired": string,
-  "certification": string,
+  "certification"?: string | null,
   "comment_count": number,
   "total_runtime": number,
   "aired_episodes"?: number,
