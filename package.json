@@ -9,9 +9,10 @@
     "push:db": "npx prisma db push",
     "build:compile": "tsc -p tsconfig.dev.json",
     "build:static": "node dist/src/cli/static.js",
-    "build": "npm run build:db && npm run build:compile && npm run push:db && npm run build:static",
+    "build": "npm run build:db && npm run build:compile && npm run push:db && npm run db:migrate && npm run build:static",
     "lint": "eslint .",
-    "typecheck": "tsc -p tsconfig.dev.json --noEmit"
+    "typecheck": "tsc -p tsconfig.dev.json --noEmit",
+    "db:migrate": "npx prisma migrate dev --name update_schema"
   },
   "keywords": [],
   "author": "",
