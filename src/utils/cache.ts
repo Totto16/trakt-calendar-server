@@ -2,7 +2,7 @@ import { AxiosError } from "axios"
 import { getEpisodeTranslations, getMovieTranslations, getShowTranslations, getSummaryEpisode, getSummaryMovie, getSummaryShow, type EpisodeSummary, type EpisodeTranslation, type EpisodeTranslations, type Movie, type MovieSummary, type MovieTranslation, type MovieTranslations, type Show, type ShowSummary, type ShowTranslation, type ShowTranslations, type TraktId } from "../services/trakt"
 import { getTraktCacheEntryFor, getTraktTranslateCacheEntryFor, setTraktCacheEntryFor, setTraktTranslateCacheEntryFor, type SummaryFor, type TranslationsFor } from "./blob"
 import { addToDateFrac, type TimeRange } from "./date"
-import { prisma, type TraktCache, type TraktTranslateCache, TraktType } from "./db"
+import { prisma, type TraktCache, type TraktEpisodeMap, type TraktTranslateCache, TraktType } from "./db"
 
 
 async function getCachedEntries<T extends TraktType>(type: T, ids: Set<TraktId>): Promise<Map<TraktId, SummaryFor<T>>> {
@@ -235,18 +235,21 @@ async function fillEntries<T extends TraktType>(type: T, ids: Set<TraktId>, opti
 
 async function addTraktTranslateCacheEntryFor<T extends TraktType>(type: T, trakt_id: TraktId, summary: TranslationsFor<T>): Promise<void> {
 
-    const entry = await addTraktTranslateCache(trakt_id);
+    const entry: TraktTranslateCache = await prisma.traktTranslateCache.create({
+        data: {
+            trakt_id
+        }
+    });
 
-    await setTraktTranslateCacheEntryFor<T>(type, sql_peel(entry.cache_id), summary)
+    await setTraktTranslateCacheEntryFor<T>(type, entry.cache_id, summary)
 
 }
 
 
-export async function processTranslationEntries<T extends TraktType>(type: T, id: TraktId, options: FillOptionsTranslation<T>, add_callback: FillAddCallbackTranslation<T>): Promise<EntryResult> {
+export async function processTranslationEntries<T extends TraktType>(type: T, trakt_id: TraktId, options: FillOptionsTranslation<T>, add_callback: FillAddCallbackTranslation<T>): Promise<EntryResult> {
     try {
         switch (type) {
             case TraktType.show: {
-                const trakt_id = to_trakt_id(id)
                 const translations = await getShowTranslations(null, trakt_id, null)
                 const [canProceed, _] = await Promise.all([(options as FillOptionsTranslation<typeof TraktType.show>).callback(trakt_id, translations), (add_callback as FillAddCallbackTranslation<typeof TraktType.show>)(type, trakt_id, translations)])
                 if (!canProceed) {
@@ -256,9 +259,8 @@ export async function processTranslationEntries<T extends TraktType>(type: T, id
                 return { "type": "ok" };
             }
             case TraktType.episode: {
-                const trakt_id = to_trakt_id(id)
 
-                const entry = (options as FillOptionsTranslation<typeof TraktType.episode>).map.get(id)
+                const entry = (options as FillOptionsTranslation<typeof TraktType.episode>).map.get(trakt_id)
 
                 if (entry == undefined) {
                     throw new Error("Invalid get of episode")
@@ -273,7 +275,6 @@ export async function processTranslationEntries<T extends TraktType>(type: T, id
                 return { "type": "ok" };
             }
             case TraktType.movie: {
-                const trakt_id = to_trakt_id(id)
                 const translations = await getMovieTranslations(null, trakt_id, null)
                 const [canProceed, _] = await Promise.all([(options as FillOptionsTranslation<typeof TraktType.movie>).callback(trakt_id, translations), (add_callback as FillAddCallbackTranslation<typeof TraktType.movie>)(type, trakt_id, translations)])
                 if (!canProceed) {
@@ -365,10 +366,10 @@ async function persistEpisodeMap(episodesMap: Map<TraktId, EpisodeData>): Promis
 
     await Promise.all([...episodesMap.entries()].map(async ([key, value]): Promise<void> => {
 
-        const entry = await getTraktEpisodeMap(sql_bigint(key))
+        const entry: TraktEpisodeMap | null = await prisma.traktEpisodeMap.findUnique({ where: { trakt_id: key } })
 
         if (entry == null) {
-            await addTraktEpisodeMap(sql_bigint(key), { show_id: value.show_id, season: sql_int(value.season), episode: sql_int(value.episode), })
+            await prisma.traktEpisodeMap.create({ data: { trakt_id: key, show_id: value.show_id, season: value.season, episode: value.episode, } })
         }
 
 
@@ -405,13 +406,13 @@ export async function extendEntries(originalShows: Show[], originalMovies: Movie
     { // setup needed ids
 
         for (const show of originalShows) {
-            need.entry["show"].add(sql_peel(show.show.ids.trakt))
-            need.translation["show"].add(sql_peel(show.show.ids.trakt))
+            need.entry["show"].add(show.show.ids.trakt)
+            need.translation["show"].add(show.show.ids.trakt)
 
-            need.entry["episode"].add(sql_peel(show.episode.ids.trakt))
-            need.translation["episode"].add(sql_peel(show.episode.ids.trakt))
+            need.entry["episode"].add(show.episode.ids.trakt)
+            need.translation["episode"].add(show.episode.ids.trakt)
 
-            episodesMap.set(sql_peel(show.episode.ids.trakt), {
+            episodesMap.set(show.episode.ids.trakt, {
                 show_id: show.show.ids.trakt,
                 season: show.episode.season,
                 episode: show.episode.number,
@@ -419,8 +420,8 @@ export async function extendEntries(originalShows: Show[], originalMovies: Movie
         }
 
         for (const movie of originalMovies) {
-            need.entry["movie"].add(sql_peel(movie.movie.ids.trakt))
-            need.translation["movie"].add(sql_peel(movie.movie.ids.trakt))
+            need.entry["movie"].add(movie.movie.ids.trakt)
+            need.translation["movie"].add(movie.movie.ids.trakt)
         }
     }
 
@@ -429,7 +430,7 @@ export async function extendEntries(originalShows: Show[], originalMovies: Movie
 
     // get already cached entries
 
-    const [cachedShowEntries, cachedEpisodeEntries, cachedMovieEntries, cachedShowTranslations, cachedEpisodeTranslations, cachedMovieTranslations]: [Map<number | bigint, ShowSummary>, Map<number | bigint, EpisodeSummary>, Map<number | bigint, MovieSummary>, Map<number | bigint, ShowTranslations>, Map<number | bigint, EpisodeTranslations>, Map<number | bigint, MovieTranslations>] = await Promise.all([
+    const [cachedShowEntries, cachedEpisodeEntries, cachedMovieEntries, cachedShowTranslations, cachedEpisodeTranslations, cachedMovieTranslations]: [Map<bigint, ShowSummary>, Map<bigint, EpisodeSummary>, Map<bigint, MovieSummary>, Map<bigint, ShowTranslations>, Map<bigint, EpisodeTranslations>, Map<bigint, MovieTranslations>] = await Promise.all([
         getCachedEntries<typeof TraktType.show>(TraktType.show, need.entry["show"]),
         getCachedEntries<typeof TraktType.episode>(TraktType.episode, need.entry["episode"]),
         getCachedEntries<typeof TraktType.movie>(TraktType.movie, need.entry["movie"]),
@@ -485,15 +486,15 @@ export async function extendEntries(originalShows: Show[], originalMovies: Movie
 
                 switch (type) {
                     case TraktType.show: {
-                        cachedShowEntries.set(sql_peel(id), entry as SummaryFor<typeof TraktType.show>)
+                        cachedShowEntries.set(id, entry as SummaryFor<typeof TraktType.show>)
                         break;
                     }
                     case TraktType.episode: {
-                        cachedEpisodeEntries.set(sql_peel(id), entry as SummaryFor<typeof TraktType.episode>)
+                        cachedEpisodeEntries.set(id, entry as SummaryFor<typeof TraktType.episode>)
                         break;
                     }
                     case TraktType.movie: {
-                        cachedMovieEntries.set(sql_peel(id), entry as SummaryFor<typeof TraktType.movie>)
+                        cachedMovieEntries.set(id, entry as SummaryFor<typeof TraktType.movie>)
                         break;
                     }
                     default: {
@@ -529,15 +530,15 @@ export async function extendEntries(originalShows: Show[], originalMovies: Movie
 
                 switch (type) {
                     case TraktType.show: {
-                        cachedShowTranslations.set(sql_peel(id), entry as TranslationsFor<typeof TraktType.show>)
+                        cachedShowTranslations.set(id, entry as TranslationsFor<typeof TraktType.show>)
                         break;
                     }
                     case TraktType.episode: {
-                        cachedEpisodeTranslations.set(sql_peel(id), entry as TranslationsFor<typeof TraktType.episode>)
+                        cachedEpisodeTranslations.set(id, entry as TranslationsFor<typeof TraktType.episode>)
                         break;
                     }
                     case TraktType.movie: {
-                        cachedMovieTranslations.set(sql_peel(id), entry as TranslationsFor<typeof TraktType.movie>)
+                        cachedMovieTranslations.set(id, entry as TranslationsFor<typeof TraktType.movie>)
                         break;
                     }
                     default: {
@@ -574,8 +575,8 @@ export async function extendEntries(originalShows: Show[], originalMovies: Movie
     {// setup the final lists
         for (const show of originalShows) {
 
-            const showEntry = cachedShowEntries.get(sql_peel(show.show.ids.trakt))
-            const episodeEntry = cachedEpisodeEntries.get(sql_peel(show.episode.ids.trakt))
+            const showEntry = cachedShowEntries.get(show.show.ids.trakt)
+            const episodeEntry = cachedEpisodeEntries.get(show.episode.ids.trakt)
 
             let showImpl: AnyShow
 
@@ -592,8 +593,8 @@ export async function extendEntries(originalShows: Show[], originalMovies: Movie
                 showImpl = show
             }
 
-            const showTranslationEntry = getTranslationForLanguage(options.language, cachedShowTranslations.get(sql_peel(show.show.ids.trakt)) ?? null)
-            const episodeTranslationEntry = getTranslationForLanguage(options.language, cachedEpisodeTranslations.get(sql_peel(show.episode.ids.trakt)) ?? null)
+            const showTranslationEntry = getTranslationForLanguage(options.language, cachedShowTranslations.get(show.show.ids.trakt) ?? null)
+            const episodeTranslationEntry = getTranslationForLanguage(options.language, cachedEpisodeTranslations.get(show.episode.ids.trakt) ?? null)
             const translations: AllShowTranslation | null = { episode: episodeTranslationEntry, show: showTranslationEntry }
 
             shows.push({ show: showImpl, translations })
@@ -602,7 +603,7 @@ export async function extendEntries(originalShows: Show[], originalMovies: Movie
         }
 
         for (const movie of originalMovies) {
-            const movieEntry = cachedMovieEntries.get(sql_peel(movie.movie.ids.trakt))
+            const movieEntry = cachedMovieEntries.get(movie.movie.ids.trakt)
 
             let movieImpl: AnyMovie
 
@@ -618,7 +619,7 @@ export async function extendEntries(originalShows: Show[], originalMovies: Movie
                 movieImpl = movie
             }
 
-            const translation: MovieTranslation | null = getTranslationForLanguage(options.language, cachedMovieTranslations.get(sql_peel(movie.movie.ids.trakt)) ?? null)
+            const translation: MovieTranslation | null = getTranslationForLanguage(options.language, cachedMovieTranslations.get(movie.movie.ids.trakt) ?? null)
 
 
             movies.push({ movie: movieImpl, translation })
