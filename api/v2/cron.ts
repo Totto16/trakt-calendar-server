@@ -1,6 +1,6 @@
 // api/cron.ts
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { deleteState, getAllAuthStates, getAllTraktCaches, getAllUsers, getTraktEpisodeMap, TraktType, updateTraktCacheSetAsUpdated, type AuthState, type TraktCache, type User } from "../../src/utils/db";
+import { deleteState, getAllAuthStates, getAllTraktCaches, getAllUsers, getTraktEpisodeMap, TraktType, type AuthState, type TraktCache, type User } from "../../src/utils/db";
 import { refreshDataForUser, type RefreshDataEntry } from "../../src/utils/fetch";
 import { addToDate, addToDateFrac, type TimeRange } from "../../src/utils/date";
 import { sql_no_annotation, sql_peel, type SQLPeeledType } from "../../src/utils/sql";
