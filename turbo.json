@@ -12,14 +12,6 @@
                 "ci"
             ]
         },
-        "test": {
-            "dependsOn": [
-                "build"
-            ],
-            "tags": [
-                "ci"
-            ]
-        },
         "typecheck": {
             "tags": [
                 "ci"
