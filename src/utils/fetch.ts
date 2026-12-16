@@ -1,19 +1,26 @@
 import { fetchMyTraktCalendar, refreshAccessToken, type Movie, type Show } from "../services/trakt";
-import { updateUser, type User } from "./db";
+import { prisma, type User } from "./db";
 import { addNewEntries, type UpdateStats } from "./blob";
 import { fixDate } from "./date";
-import { sql_timestampZ, sql_text, sql_peel } from "./sql";
 
 async function refreshUserToken(user: User): Promise<User> {
 
     const redirect_url = `https://${process.env.HOSTNAME}/api/v2/auth/callback`
 
-    const result = await refreshAccessToken(sql_peel(user.refresh_token), redirect_url)
+    const result = await refreshAccessToken(user.refresh_token, redirect_url)
 
     const expires_at = new Date(fixDate(result.expires_at))
 
     //NOTE: normal APIs don't update the refresh token, but this APi also updates the refresh_token, so we need to update that token too
-    return await updateUser(user, { access_token: sql_text(result.access_token), refresh_token: sql_text(result.refresh_token), expires_at: sql_timestampZ(expires_at) })
+    return await prisma.user.update({
+        where: {
+            user_id: user.user_id
+        },
+        data: {
+            access_token: result.access_token, refresh_token: result.refresh_token, expires_at: expires_at
+        }
+
+    })
 
 }
 
@@ -21,12 +28,12 @@ export async function getCurrentToken(user: User, force_token_refresh: boolean):
 
     const now = new Date()
 
-    if (force_token_refresh || now.getTime() > sql_peel(user.expires_at).getTime()) {
+    if (force_token_refresh || now.getTime() > user.expires_at.getTime()) {
         const newUser = await refreshUserToken(user)
-        return sql_peel(newUser.access_token)
+        return newUser.access_token
     }
 
-    return sql_peel(user.access_token);
+    return user.access_token;
 }
 
 export interface RefreshDataEntry {

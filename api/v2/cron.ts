@@ -1,6 +1,6 @@
 // api/cron.ts
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { prisma, TraktType, type AuthState, type TraktCache, type User } from "../../src/utils/db";
+import { prisma, TraktType, type AuthState, type TraktCache, type TraktEpisodeMap, type User } from "../../src/utils/db";
 import { refreshDataForUser, type RefreshDataEntry } from "../../src/utils/fetch";
 import { addToDate, addToDateFrac, type TimeRange } from "../../src/utils/date";
 import { processEntries, updateTraktCacheEntryFor, type EntryResult, type EpisodeData, type FillOptionsEntry } from "../../src/utils/cache";
@@ -96,23 +96,23 @@ const CACHE_STATE_VALID_RANGE: TimeRange = { range: "day", amount: 30 }
 
 async function refreshTraktCache(options: RefreshOptions): Promise<RefreshCacheEntry> {
 
-  const traktCaches: TraktCache[] = await getAllTraktCaches()
+  const traktCaches: TraktCache[] = await prisma.traktCache.findMany({ where: {} })
 
   const now = new Date()
 
   const toUpdate: TraktCache[] = []
 
-  const episodesMap: Map<SQLPeeledType<TraktId>, EpisodeData> = new Map<SQLPeeledType<TraktId>, EpisodeData>()
+  const episodesMap: Map<TraktId, EpisodeData> = new Map<TraktId, EpisodeData>()
 
   const episodeMapPromises: Promise<void>[] = []
 
 
   for (const traktCache of traktCaches) {
-    if (sql_peel(traktCache.needs_update) || addToDate(sql_peel(traktCache.last_updated), CACHE_STATE_VALID_RANGE).getTime() < now.getTime()) {
+    if (traktCache.needs_update || addToDate(traktCache.last_updated, CACHE_STATE_VALID_RANGE).getTime() < now.getTime()) {
       toUpdate.push(traktCache)
-      if (sql_peel(traktCache.type) == TraktType.episode) {
+      if (traktCache.type == TraktType.episode) {
         episodeMapPromises.push((async (): Promise<void> => {
-          const entry = await getTraktEpisodeMap(sql_no_annotation(traktCache.trakt_id))
+          const entry: TraktEpisodeMap | null = await prisma.traktEpisodeMap.findUnique({ where: { trakt_id: traktCache.trakt_id } })
 
           if (entry == null) {
             //TODO: fetch that relation by using 
@@ -120,10 +120,10 @@ async function refreshTraktCache(options: RefreshOptions): Promise<RefreshCacheE
             throw new Error("Can't get episode info for required episode!")
           }
 
-          episodesMap.set(sql_peel(entry.trakt_id), {
-            show_id: to_trakt_id(sql_peel(entry.show_id)),
-            season: sql_peel(entry.season),
-            episode: sql_peel(entry.episode)
+          episodesMap.set(entry.trakt_id, {
+            show_id: entry.show_id,
+            season: entry.season,
+            episode: entry.episode
           })
 
         })())

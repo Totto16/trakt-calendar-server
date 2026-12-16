@@ -185,7 +185,7 @@ export function generateCalendar(shows: TranslatedShow[], movies: TranslatedMovi
   calendar.x("X-COLOR", COLOR_OLD)
 
   if (options) {
-    calendar.url(new URL((`https://${process.env.HOSTNAME}/api/v2/ical?user_id=${sql_peel(options.user.user_id)}&secret=${sql_peel(options.user.secret)}&language=${language}`)).toString())
+    calendar.url(new URL((`https://${process.env.HOSTNAME}/api/v2/ical?user_id=${options.user.user_id}&secret=${options.user.secret}&language=${language}`)).toString())
   }
 
 
@@ -230,7 +230,7 @@ export function generateCalendar(shows: TranslatedShow[], movies: TranslatedMovi
     } else {
       if (!show.first_aired || !show.episode) continue
 
-      const trakt_id = sql_peel(show.episode.ids.trakt)
+      const trakt_id = show.episode.ids.trakt
 
       createShowEvent(calendar, {
         start: dayjs(show.first_aired).toDate(),
@@ -262,7 +262,7 @@ export function generateCalendar(shows: TranslatedShow[], movies: TranslatedMovi
   for (const { movie, translation } of movies) {
     if (isExtendedMovie(movie)) {
 
-      const trakt_id = sql_peel(movie.original.movie.ids.trakt)
+      const trakt_id = movie.original.movie.ids.trakt
 
       //TODO: add more info
       createMovieEvent(calendar, {
@@ -276,7 +276,7 @@ export function generateCalendar(shows: TranslatedShow[], movies: TranslatedMovi
 
       if (!movie.released) continue
 
-      const trakt_id = sql_peel(movie.movie.ids.trakt)
+      const trakt_id = movie.movie.ids.trakt
 
       createMovieEvent(calendar, {
         start: dayjs(movie.released).toDate(),
