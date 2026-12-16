@@ -1,9 +1,8 @@
 // api/cron.ts
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { deleteState, getAllAuthStates, getAllTraktCaches, getAllUsers, getTraktEpisodeMap, TraktType, type AuthState, type TraktCache, type User } from "../../src/utils/db";
+import { prisma, TraktType, type AuthState, type TraktCache, type User } from "../../src/utils/db";
 import { refreshDataForUser, type RefreshDataEntry } from "../../src/utils/fetch";
 import { addToDate, addToDateFrac, type TimeRange } from "../../src/utils/date";
-import { sql_no_annotation, sql_peel, type SQLPeeledType } from "../../src/utils/sql";
 import { processEntries, updateTraktCacheEntryFor, type EntryResult, type EpisodeData, type FillOptionsEntry } from "../../src/utils/cache";
 import { global_stats, initializeGlobals, type GlobalStats } from "../../src/utils/globals";
 import { to_trakt_id, type TraktId } from "../../src/services/trakt";
@@ -18,7 +17,7 @@ interface RefreshData {
 
 async function refreshDataForAllUsers(days: number): Promise<RefreshData> {
 
-  const users = await getAllUsers()
+  const users: User[] = await prisma.user.findMany({ where: {} })
 
   const result: [User, RefreshDataEntry][] = await Promise.all(users.map(async (user): Promise<[User, RefreshDataEntry]> => {
     const data = await refreshDataForUser(user, days);
@@ -28,7 +27,7 @@ async function refreshDataForAllUsers(days: number): Promise<RefreshData> {
   const data: RefreshData = { users: {} }
 
   for (const [user, d] of result) {
-    data.users[sql_peel(user.user_id)] = d
+    data.users[user.user_id] = d
   }
 
   return data
@@ -43,19 +42,20 @@ type AuthStateCleanup = {
 
 async function cleanupAuthStates(): Promise<AuthStateCleanup> {
 
-  const authStates: AuthState[] = await getAllAuthStates()
+  const authStates: AuthState[] = await prisma.authState.findMany({ where: {} })
 
   const now = new Date()
 
   const toDelete: AuthState[] = []
 
   for (const authState of authStates) {
-    if (addToDate(sql_peel(authState.created_at), AUTH_STATE_VALID_RANGE).getTime() < now.getTime()) {
+    if (addToDate(authState.created_at, AUTH_STATE_VALID_RANGE).getTime() < now.getTime()) {
       toDelete.push(authState)
     }
   }
 
-  await Promise.all(toDelete.map(del => deleteState(del)))
+  await prisma.authState.deleteMany({ where: { state: { in: toDelete.map(state => state.state) } } })
+
 
   return { deleted: toDelete.length }
 
