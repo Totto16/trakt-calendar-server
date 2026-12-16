@@ -212,6 +212,8 @@ export type ExtendOptions = {
 
 async function persistEpisodeMap(episodesMap: Map<SQLPeeledType<TraktId>, EpisodeData>): Promise<void> {
 
+    console.error("persistEpisodeMap", Object.entries(episodesMap))
+
     await Promise.all((Object.entries(episodesMap) as [unknown, unknown][] as [SQLPeeledType<TraktId>, EpisodeData][]).map(async ([key, value]): Promise<void> => {
 
         const entry = await getTraktEpisodeMap(sql_bigint(key))
