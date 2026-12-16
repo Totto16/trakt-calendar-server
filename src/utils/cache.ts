@@ -110,11 +110,11 @@ export async function updateTraktTranslateCacheEntryFor<T extends TraktType>(typ
 
 
 
-type FillOptionsRaw<E> = {
+interface FillOptionsRaw<E> {
     callback: (id: TraktId, entry: E) => Promise<boolean> | boolean
 }
 
-export type EpisodeData = {
+export interface EpisodeData {
     show_id: TraktId,
     season: number
     episode: number
@@ -149,20 +149,20 @@ function parseIntSafe(value: string | undefined | null): number | null {
     return result
 }
 
-type EntryResultOk = {
+interface EntryResultOk {
     type: "ok"
 }
 
-type EntryResultErr = {
+interface EntryResultErr {
     type: "err"
     err: Error
 }
 
-type EntryResultAborted = {
+interface EntryResultAborted {
     type: "aborted"
 }
 
-type EntryResultRateLimited = {
+interface EntryResultRateLimited {
     type: "rate_limited"
     retry_after: null | TimeRange
 }
@@ -323,14 +323,14 @@ async function fillTranslationEntries<T extends TraktType>(type: T, ids: Set<Tra
 }
 
 
-export type ExtendedShow = {
+export interface ExtendedShow {
     __extended: true,
     original: Show
     show: ShowSummary
     episode: EpisodeSummary
 }
 
-export type ExtendedMovie = {
+export interface ExtendedMovie {
     __extended: true,
     original: Movie
     movie: MovieSummary
@@ -338,12 +338,12 @@ export type ExtendedMovie = {
 
 export type AnyShow = Show | ExtendedShow
 
-type AllShowTranslation = {
+interface AllShowTranslation {
     show: ShowTranslation | null
     episode: EpisodeTranslation | null
 }
 
-export type TranslatedShow = {
+export interface TranslatedShow {
     show: AnyShow
     translations: AllShowTranslation | null
 }
@@ -351,7 +351,7 @@ export type TranslatedShow = {
 
 export type AnyMovie = Movie | ExtendedMovie
 
-export type TranslatedMovie = {
+export interface TranslatedMovie {
     movie: AnyMovie
     translation: MovieTranslation | null
 }
@@ -365,7 +365,7 @@ export function isExtendedMovie(movie: AnyMovie): movie is ExtendedMovie {
     return !!((movie as { __extended?: boolean }).__extended)
 }
 
-export type ExtendOptions = {
+export interface ExtendOptions {
     runtime: TimeRange
     start: Date
     language: string
@@ -418,11 +418,11 @@ export async function extendEntries(originalShows: Show[], originalMovies: Movie
             const show_id = to_bigint(show.show.ids.trakt)
             const episode_id = to_bigint(show.episode.ids.trakt)
 
-            need.entry["show"].add(show_id)
-            need.translation["show"].add(show_id)
+            need.entry.show.add(show_id)
+            need.translation.show.add(show_id)
 
-            need.entry["episode"].add(episode_id)
-            need.translation["episode"].add(episode_id)
+            need.entry.episode.add(episode_id)
+            need.translation.episode.add(episode_id)
 
             episodesMap.set(episode_id, {
                 show_id: show_id,
@@ -434,8 +434,8 @@ export async function extendEntries(originalShows: Show[], originalMovies: Movie
         for (const movie of originalMovies) {
             const movie_id = to_bigint(movie.movie.ids.trakt)
 
-            need.entry["movie"].add(movie_id)
-            need.translation["movie"].add(movie_id)
+            need.entry.movie.add(movie_id)
+            need.translation.movie.add(movie_id)
         }
     }
 
@@ -445,40 +445,40 @@ export async function extendEntries(originalShows: Show[], originalMovies: Movie
     // get already cached entries
 
     const [cachedShowEntries, cachedEpisodeEntries, cachedMovieEntries, cachedShowTranslations, cachedEpisodeTranslations, cachedMovieTranslations]: [Map<bigint, ShowSummary>, Map<bigint, EpisodeSummary>, Map<bigint, MovieSummary>, Map<bigint, ShowTranslations>, Map<bigint, EpisodeTranslations>, Map<bigint, MovieTranslations>] = await Promise.all([
-        getCachedEntries<typeof TraktType.show>(TraktType.show, need.entry["show"]),
-        getCachedEntries<typeof TraktType.episode>(TraktType.episode, need.entry["episode"]),
-        getCachedEntries<typeof TraktType.movie>(TraktType.movie, need.entry["movie"]),
-        getCachedTranslationEntries<typeof TraktType.show>(TraktType.show, need.translation["show"]),
-        getCachedTranslationEntries<typeof TraktType.episode>(TraktType.episode, need.translation["episode"]),
-        getCachedTranslationEntries<typeof TraktType.movie>(TraktType.movie, need.translation["movie"]),
+        getCachedEntries<typeof TraktType.show>(TraktType.show, need.entry.show),
+        getCachedEntries<typeof TraktType.episode>(TraktType.episode, need.entry.episode),
+        getCachedEntries<typeof TraktType.movie>(TraktType.movie, need.entry.movie),
+        getCachedTranslationEntries<typeof TraktType.show>(TraktType.show, need.translation.show),
+        getCachedTranslationEntries<typeof TraktType.episode>(TraktType.episode, need.translation.episode),
+        getCachedTranslationEntries<typeof TraktType.movie>(TraktType.movie, need.translation.movie),
     ])
 
 
     { // update needed entries, remove the ones we got
         for (const [show, _] of cachedShowEntries) {
-            need.entry["show"].delete(show)
+            need.entry.show.delete(show)
         }
 
         for (const [episode, _] of cachedEpisodeEntries) {
-            need.entry["episode"].delete(episode)
+            need.entry.episode.delete(episode)
         }
 
         for (const [movie, _] of cachedMovieEntries) {
-            need.entry["movie"].delete(movie)
+            need.entry.movie.delete(movie)
         }
 
         /// translations
 
         for (const [show, _] of cachedShowTranslations) {
-            need.translation["show"].delete(show)
+            need.translation.show.delete(show)
         }
 
         for (const [episode, _] of cachedEpisodeTranslations) {
-            need.translation["episode"].delete(episode)
+            need.translation.episode.delete(episode)
         }
 
         for (const [movie, _] of cachedMovieTranslations) {
-            need.translation["movie"].delete(movie)
+            need.translation.movie.delete(movie)
         }
 
     }
@@ -530,7 +530,7 @@ export async function extendEntries(originalShows: Show[], originalMovies: Movie
 
             const result = await fillEntries(type, need.entry[type], fillOptions)
 
-            if (!result) {
+            if (result.type != "ok") {
                 break;
             }
 
@@ -574,7 +574,7 @@ export async function extendEntries(originalShows: Show[], originalMovies: Movie
 
             const result = await fillTranslationEntries(type, need.translation[type], fillOptions)
 
-            if (!result) {
+            if (result.type != "ok") {
                 break;
             }
 

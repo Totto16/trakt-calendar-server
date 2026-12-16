@@ -7,8 +7,8 @@ import { prisma, type TraktType, type User } from "./db";
 
 function getUserFilenames(user: User) {
     return {
-        episodesFile: `users/by_id/${user.user_id}/episodes.json`,
-        moviesFile: `users/by_id/${user.user_id}/movies.json`,
+        episodesFile: `users/by_id/${user.user_id.toString()}/episodes.json`,
+        moviesFile: `users/by_id/${user.user_id.toString()}/movies.json`,
     }
 }
 
@@ -31,7 +31,7 @@ async function getJSONBlobOr<T>(pathname: string, def: T): Promise<T> {
     return await new Response(result.stream).json() as T;
 }
 
-export type UpdateStats = {
+export interface UpdateStats {
     new: number
     changed: number
 }
@@ -47,10 +47,10 @@ async function updateArrayBlob<T>(pathname: string, array: T[], idFn: (entry: T)
     const previous = await getJSONBlobOr<T[]>(pathname, [])
 
     const newData: T[] = []
-    const ids: Set<TraktId> = new Set()
+    const ids: Set<TraktId> = new Set<TraktId>()
 
-    const dataMap: Map<TraktId, T> = new Map()
-    const changed: Set<TraktId> = new Set()
+    const dataMap: Map<TraktId, T> = new Map<TraktId, T>()
+    const changed: Set<TraktId> = new Set<TraktId>()
 
     function isTheSame(a: T, b: T): boolean {
         //TODO: use a better method then json stringify

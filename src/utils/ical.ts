@@ -61,9 +61,10 @@ function createShowEvent(calendar: ICalCalendar, data: ShowData, showCategory: I
     event.url(data.url.toString())
   }
 
-  event.x("X-TRAKT-ID", data.trakt_id.toString() ?? "<NONE>")
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+  event.x("X-TRAKT-ID", data.trakt_id?.toString() ?? "<NONE>")
   event.x("X-TRAKT-TYPE", "show")
-  event.x("X-LANGUAGE", data.translated.episode && data.translated.show ? data.translated.show : data.translated.episode || data.translated.show ? (`Partial (${data.translated.episode ? "episode" : "show"}): ${data.translated.episode ?? data.translated.show}`) : "<ORIGINAL>")
+  event.x("X-LANGUAGE", data.translated.episode && data.translated.show ? data.translated.show : data.translated.episode || data.translated.show ? (`Partial (${data.translated.episode ? "episode" : "show"}): ${data.translated.episode ?? data.translated.show ?? "<NONE>"}`) : "<ORIGINAL>")
 }
 
 interface MovieData {
@@ -102,6 +103,7 @@ function createMovieEvent(calendar: ICalCalendar, data: MovieData, movieCategory
     event.url(data.url.toString())
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
   event.x("X-TRAKT-ID", data.trakt_id.toString() ?? "<NONE>")
   event.x("X-TRAKT-TYPE", "movie")
   event.x("X-LANGUAGE", data.translated ?? "<ORIGINAL>")
@@ -119,16 +121,18 @@ function toURL(str: string): string | null {
   }
 }
 
+// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters
 function isNull<T>(n: T | null): n is null {
   return n === null
 }
 
-type GenerateOptions = {
+interface GenerateOptions {
   language: string
   user: User
 }
 
-function translate<T extends string, A extends { [key in T]: string }, B extends { [key in T]?: string | null | undefined }>(key: T, original: A, translation: B | null | undefined): string {
+// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters
+function translate<T extends string, A extends Record<T, string>, B extends Partial<Record<T, string | null | undefined>>>(key: T, original: A, translation: B | null | undefined): string {
 
   if (translation && translation[key]) {
     return translation[key]
@@ -138,7 +142,8 @@ function translate<T extends string, A extends { [key in T]: string }, B extends
 
 }
 
-function hasTranslation<T extends string, A extends { [key in T]: string }, B extends { [key in T]?: string | null | undefined }>(key: T, original: A, translation: B | null | undefined): boolean {
+// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters
+function hasTranslation<T extends string, A extends Record<T, string>, B extends Partial<Record<T, string | null | undefined>>>(key: T, original: A, translation: B | null | undefined): boolean {
   if (translation && translation[key]) {
     return true;
   }
@@ -147,7 +152,7 @@ function hasTranslation<T extends string, A extends { [key in T]: string }, B ex
 
 }
 
-type Translation = {
+interface Translation {
   name: string,
   description: string,
 }
@@ -199,7 +204,7 @@ export function generateCalendar(shows: TranslatedShow[], movies: TranslatedMovi
   calendar.x("X-COLOR", COLOR_OLD)
 
   if (options) {
-    calendar.url(new URL((`https://${process.env.HOSTNAME}/api/v2/ical?user_id=${options.user.user_id}&secret=${options.user.secret}&language=${language}`)).toString())
+    calendar.url(new URL((`https://${process.env.HOSTNAME}/api/v2/ical?user_id=${options.user.user_id.toString()}&secret=${options.user.secret}&language=${language}`)).toString())
   }
 
 
@@ -212,20 +217,20 @@ export function generateCalendar(shows: TranslatedShow[], movies: TranslatedMovi
 
       let images: string[] | null = null
       if (show.episode.images?.screenshot) {
-        const screenshots: string[] = show.episode.images?.screenshot.map(sc => toURL(sc)).filter<string>(sc => !isNull(sc));
+        const screenshots: string[] = show.episode.images.screenshot.map(sc => toURL(sc)).filter<string>(sc => !isNull(sc));
         images = screenshots
       }
 
       let url: URL | null = null
 
       if (show.episode.ids.slug) {
-        url = new URL(`https://app.trakt.tv/shows/${show.episode.ids.slug}?season=${show.original.episode.season}&view=episode&episode=${show.original.episode.number}`)
+        url = new URL(`https://app.trakt.tv/shows/${show.episode.ids.slug}?season=${show.original.episode.season.toString()}&view=episode&episode=${show.original.episode.number.toString()}`)
       }
 
       createShowEvent(calendar, {
         start: dayjs(show.original.first_aired).toDate(),
         end: show.episode.runtime ? dayjs(show.original.first_aired).add(show.episode.runtime, "minutes").toDate() : null,
-        network: show.show.network ? show.show.network : null,
+        network: show.show.network ?? null,
         images,
         url,
         episode: {
@@ -242,6 +247,7 @@ export function generateCalendar(shows: TranslatedShow[], movies: TranslatedMovi
         trakt_id
       }, showCategory)
     } else {
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
       if (!show.first_aired || !show.episode) continue
 
       const trakt_id = to_bigint(show.episode.ids.trakt)
@@ -280,7 +286,7 @@ export function generateCalendar(shows: TranslatedShow[], movies: TranslatedMovi
 
       let images: string[] | null = null
       if (movie.movie.images?.poster) {
-        const poster: string[] = movie.movie.images?.poster.map(sc => toURL(sc)).filter<string>(sc => !isNull(sc));
+        const poster: string[] = movie.movie.images.poster.map(sc => toURL(sc)).filter<string>(sc => !isNull(sc));
         images = poster
       }
 

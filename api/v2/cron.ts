@@ -10,9 +10,7 @@ import type { SummaryFor, TranslationsFor } from "../../src/utils/blob";
 
 
 interface RefreshData {
-  users: {
-    [key: number]: RefreshDataEntry
-  }
+  users: Record<number, RefreshDataEntry>
 }
 
 async function refreshDataForAllUsers(days: number): Promise<RefreshData> {
@@ -36,7 +34,7 @@ async function refreshDataForAllUsers(days: number): Promise<RefreshData> {
 
 const AUTH_STATE_VALID_RANGE: TimeRange = { range: "min", amount: 5 }
 
-type AuthStateCleanup = {
+interface AuthStateCleanup {
   deleted: number
 }
 
@@ -61,7 +59,7 @@ async function cleanupAuthStates(): Promise<AuthStateCleanup> {
 
 }
 
-type RefreshCacheEntry = {
+interface RefreshCacheEntry {
   total: number
   ok: number
   failed: number
@@ -252,13 +250,13 @@ async function refreshTraktTranslateCache(options: RefreshOptions): Promise<Refr
 
 }
 
-type RefreshCache = {
+interface RefreshCache {
   entry: RefreshCacheEntry
   translate: RefreshCacheEntry
 }
 
 
-type RefreshOptions = {
+interface RefreshOptions {
   runtime: TimeRange
   start: Date
 }
@@ -334,7 +332,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     return res.status(200).send(data)
   } catch (err: unknown) {
     console.error(err)
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/restrict-template-expressions
     res.setHeader('X-ERROR', `${err as any}`)
     return res.status(500).send('Internal Server Error')
   }

@@ -5,7 +5,7 @@ import { PrismaClient } from '../generated/prisma/client'
 config({ path: ['.env.local', '.env'], quiet: true })
 
 const adapter = new PrismaNeon({
-    connectionString: process.env.DATABASE_URL!,
+    connectionString: process.env.DATABASE_URL,
 })
 
 export const prisma = new PrismaClient({ adapter })

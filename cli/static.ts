@@ -19,7 +19,7 @@ async function getReplaceState(rootDir: string): Promise<ReplaceState> {
 
         let output = '';
 
-        child.stdout!.on('data', (data) => {
+        child.stdout?.on('data', (data: string) => {
             output += data;
         });
 
@@ -28,7 +28,7 @@ async function getReplaceState(rootDir: string): Promise<ReplaceState> {
                 const commit = output.trim();
                 resolve({ git: { commit } })
             } else {
-                reject(new Error(`Git command failed with exit code: ${code}`));
+                reject(new Error(`Git command failed with exit code: ${code ? code.toString() : "NULL"}`));
             }
         });
 

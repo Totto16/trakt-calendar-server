@@ -1,17 +1,17 @@
 
 
 
-type TraktStats = {
+interface TraktStats {
     errors: number
     get: number
     post: number
 }
 
-type HttpStats = {
+interface HttpStats {
     trakt: TraktStats
 }
 
-export type GlobalStats = {
+export interface GlobalStats {
     http: HttpStats
 }
 

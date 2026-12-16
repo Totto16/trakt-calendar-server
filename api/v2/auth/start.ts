@@ -29,7 +29,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
 
   } catch (err: unknown) {
     console.error(err)
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/restrict-template-expressions
     res.setHeader('X-ERROR', `${err as any}`)
     return res.status(500).send('Internal Server Error')
   }

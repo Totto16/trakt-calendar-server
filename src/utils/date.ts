@@ -8,22 +8,22 @@ export function fixDate(dateNr: number): number {
 }
 
 
-type TimeRangeMinute = {
+interface TimeRangeMinute {
     range: "min"
     amount: number
 }
 
-type TimeRangeSecond = {
+interface TimeRangeSecond {
     range: "sec"
     amount: number
 }
 
-type TimeRangeDay = {
+interface TimeRangeDay {
     range: "day"
     amount: number
 }
 
-type TimeRangeHour = {
+interface TimeRangeHour {
     range: "hour"
     amount: number
 }
@@ -36,6 +36,11 @@ const MIN_TO_S = 60
 const HOUR_TO_MIN = 60
 const DAY_TO_HOUR = 24
 
+function assertNever(value: never): never {
+    // eslint-disable-next-line @typescript-eslint/restrict-template-expressions
+    throw new Error(`Unexpected value: ${value as unknown}`);
+}
+
 export function addToDateFrac(date: Date, range: TimeRange, frac: number): Date {
     if (range.range == "sec") {
         return new Date(date.getTime() + (range.amount * MS_TO_S * frac));
@@ -43,11 +48,13 @@ export function addToDateFrac(date: Date, range: TimeRange, frac: number): Date 
         return new Date(date.getTime() + (range.amount * MIN_TO_S * MS_TO_S * frac));
     } else if (range.range == "hour") {
         return new Date(date.getTime() + (range.amount * HOUR_TO_MIN * MIN_TO_S * MS_TO_S * frac));
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     } else if (range.range == "day") {
         return new Date(date.getTime() + (range.amount * DAY_TO_HOUR * HOUR_TO_MIN * MIN_TO_S * MS_TO_S * frac));
+    } else {
+        assertNever(range)
     }
 
-    throw new Error("Invalid time range")
 }
 
 

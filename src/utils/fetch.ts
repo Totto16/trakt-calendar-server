@@ -5,6 +5,10 @@ import { fixDate } from "./date";
 
 async function refreshUserToken(user: User): Promise<User> {
 
+    if (!process.env.HOSTNAME) {
+        throw new Error("Missing HOSTNAME")
+    }
+
     const redirect_url = `https://${process.env.HOSTNAME}/api/v2/auth/callback`
 
     const result = await refreshAccessToken(user.refresh_token, redirect_url)
@@ -41,7 +45,7 @@ export interface RefreshDataEntry {
     movies: UpdateStats
 }
 
-export async function refreshDataForUser(user: User, days: number, force_token_refresh: boolean = false): Promise<RefreshDataEntry> {
+export async function refreshDataForUser(user: User, days: number, force_token_refresh = false): Promise<RefreshDataEntry> {
 
     const token = await getCurrentToken(user, force_token_refresh)
 

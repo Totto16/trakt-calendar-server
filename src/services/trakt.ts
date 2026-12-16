@@ -113,7 +113,7 @@ export async function fetchMyTraktCalendar<T extends "shows" | "movies">(
   const startDate = new Date().toISOString().split('T')[0]
 
   const response = await axios.get(
-    `${TRAKT_API}/calendars/my/${type}/${startDate}/${days}`,
+    `${TRAKT_API}/calendars/my/${type}/${startDate}/${days.toString()}`,
     {
       headers: trakt_headers(token),
     }
@@ -128,7 +128,7 @@ export async function fetchMyTraktCalendar<T extends "shows" | "movies">(
   return response.data as (typeof type extends "shows" ? Show[] : Movie[])
 }
 
-export type MovieSummary = {
+export interface MovieSummary {
   "ids": TraktIds,
   "year": number,
   "title": string,
@@ -177,7 +177,7 @@ export async function getSummaryMovie(
 ): Promise<MovieSummary> {
 
   const response = await axios.get(
-    `${TRAKT_API}/movies/${id}?extended=full`,
+    `${TRAKT_API}/movies/${id.toString()}?extended=full`,
     {
       headers: trakt_headers(token),
     }
@@ -192,7 +192,7 @@ export async function getSummaryMovie(
   return response.data as MovieSummary
 }
 
-export type ShowSummary = {
+export interface ShowSummary {
   "ids": TraktIds,
   "airs": {
     "day": number
@@ -250,7 +250,7 @@ export async function getSummaryShow(
 ): Promise<ShowSummary> {
 
   const response = await axios.get(
-    `${TRAKT_API}/shows/${id}?extended=full`,
+    `${TRAKT_API}/shows/${id.toString()}?extended=full`,
     {
       headers: trakt_headers(token),
     }
@@ -265,7 +265,7 @@ export async function getSummaryShow(
   return response.data as ShowSummary
 }
 
-export type EpisodeSummary = {
+export interface EpisodeSummary {
   "ids": TraktIds,
   "title": string,
   "votes": number,
@@ -298,7 +298,7 @@ export async function getSummaryEpisode(
 ): Promise<EpisodeSummary> {
 
   const response = await axios.get(
-    `${TRAKT_API}/shows/${show_id}/seasons/${season}/episodes/${episode}?extended=full`,
+    `${TRAKT_API}/shows/${show_id.toString()}/seasons/${season.toString()}/episodes/${episode.toString()}?extended=full`,
     {
       headers: trakt_headers(token),
     }
@@ -313,7 +313,7 @@ export async function getSummaryEpisode(
   return response.data as EpisodeSummary
 }
 
-export type MovieTranslation = {
+export interface MovieTranslation {
   "title": string | null,
   "overview": string | null,
   "tagline": string | null,
@@ -331,7 +331,7 @@ export async function getMovieTranslations(
 ): Promise<MovieTranslations> {
 
   const response = await axios.get(
-    `${TRAKT_API}/movies/${id}/translations${language ? `?language=${language}` : ""}`,
+    `${TRAKT_API}/movies/${id.toString()}/translations${language ? `?language=${language}` : ""}`,
     {
       headers: trakt_headers(token),
     }
@@ -347,7 +347,7 @@ export async function getMovieTranslations(
 }
 
 
-export type ShowTranslation = {
+export interface ShowTranslation {
   "title": string | null,
   "overview": string | null,
   "tagline": string | null,
@@ -365,7 +365,7 @@ export async function getShowTranslations(
 ): Promise<ShowTranslations> {
 
   const response = await axios.get(
-    `${TRAKT_API}/shows/${id}/translations${language ? `?language=${language}` : ""}`,
+    `${TRAKT_API}/shows/${id.toString()}/translations${language ? `?language=${language}` : ""}`,
     {
       headers: trakt_headers(token),
     }
@@ -383,7 +383,7 @@ export async function getShowTranslations(
 
 
 
-export type EpisodeTranslation = {
+export interface EpisodeTranslation {
   "title": string | null,
   "overview": string | null,
   "language": string,
@@ -402,7 +402,7 @@ export async function getEpisodeTranslations(
 ): Promise<EpisodeTranslations> {
 
   const response = await axios.get(
-    `${TRAKT_API}/shows/${show_id}/seasons/${season}/episodes/${episode}/translations${language ? `?language=${language}` : ""}`,
+    `${TRAKT_API}/shows/${show_id.toString()}/seasons/${season.toString()}/episodes/${episode.toString()}/translations${language ? `?language=${language}` : ""}`,
     {
       headers: trakt_headers(token),
     }

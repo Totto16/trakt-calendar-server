@@ -12,7 +12,7 @@ import { DEFAULT_LANGUAGE } from "../../../src/utils/ical";
 
 function getUserSecret(): string {
 
-  function generateRandomString<T extends number>(length: T): string {
+  function generateRandomString(length: number): string {
     const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
     const randomValues = crypto.getRandomValues(new Uint8Array(length));
 
@@ -46,7 +46,7 @@ async function getExistingUserICalUrl(trakt_user: UserInfo | null): Promise<stri
     }
 
 
-    const ical_url = `https://${process.env.HOSTNAME}/api/v2/ical?user_id=${user.user_id}&secret=${user.secret}&language=${DEFAULT_LANGUAGE}`
+    const ical_url = `https://${process.env.HOSTNAME}/api/v2/ical?user_id=${user.user_id.toString()}&secret=${user.secret}&language=${DEFAULT_LANGUAGE}`
 
     return ical_url
 
@@ -108,7 +108,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     })
 
 
-    const ical_url = `https://${process.env.HOSTNAME}/api/v2/ical?user_id=${user.user_id}&secret=${user.secret}&language=${DEFAULT_LANGUAGE}`
+    const ical_url = `https://${process.env.HOSTNAME}/api/v2/ical?user_id=${user.user_id.toString()}&secret=${user.secret}&language=${DEFAULT_LANGUAGE}`
 
     return res.status(200).send(`Your Trakt Calendar URL is: ${ical_url}`)
 
@@ -143,7 +143,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     try {
       res.setHeader('X-ERROR', JSON.stringify(err))
     } catch (_err) {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/restrict-template-expressions
       res.setHeader('X-ERROR', `${err as any}`)
     }
 

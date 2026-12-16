@@ -27,6 +27,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       return res.status(400).send('Invalid days parameter')
     }
 
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     const lang = language ?? DEFAULT_LANGUAGE;
 
     if (!isValidLanguage(lang)) {
@@ -76,7 +77,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     return res.status(200).send(ics)
   } catch (err: unknown) {
     console.error(err)
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/restrict-template-expressions
     res.setHeader('X-ERROR', `${err as any}`)
     return res.status(500).send('Internal Server Error')
   }
