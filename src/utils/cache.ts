@@ -93,7 +93,7 @@ async function addTraktCacheEntryFor<T extends TraktType>(type: T, trakt_id: Tra
 
 export async function updateTraktCacheEntryFor<T extends TraktType>(type: T, trakt_id: TraktId, summary: SummaryFor<T>): Promise<void> {
 
-    const entry: TraktCache = await prisma.traktCache.update({ where: { trakt_id }, data: { needs_update: true } })
+    const entry: TraktCache = await prisma.traktCache.update({ where: { trakt_id }, data: { needs_update: false } })
 
     await setTraktCacheEntryFor<T>(type, entry.cache_id, summary)
 
