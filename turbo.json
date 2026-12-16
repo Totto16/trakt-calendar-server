@@ -1,7 +1,12 @@
 {
     "$schema": "https://turborepo.dev/schema.json",
     "tasks": {
-        "build": {},
+        "build": {
+            "env": [
+                "DATABASE_URL"
+            
+            ]
+        },
         "lint": {
             "tags": [
                 "ci"
