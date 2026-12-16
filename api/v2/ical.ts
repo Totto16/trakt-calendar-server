@@ -1,6 +1,6 @@
 // api/ical.ts
 import { prisma } from '../../src/utils/db';
-import { generateCalendar } from '../../src/utils/ical'
+import { DEFAULT_LANGUAGE, generateCalendar } from '../../src/utils/ical'
 import { getAllEntries } from '../../src/utils/blob'
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { refreshDataForUser } from '../../src/utils/fetch';
@@ -27,7 +27,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       return res.status(400).send('Invalid days parameter')
     }
 
-    const lang = language ?? "en";
+    const lang = language ?? DEFAULT_LANGUAGE;
 
     if (!isValidLanguage(lang)) {
       return res.status(400).send('Invalid language parameter')

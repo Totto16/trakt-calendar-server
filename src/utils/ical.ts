@@ -157,9 +157,11 @@ const DEFAULT_TRANSLATION: Translation = {
   description: "A generated trakt calendar",
 }
 
+export const DEFAULT_LANGUAGE = "en"
+
 //NOTE: add your own language here
 const INTERNAL_TRANSLATIONS: Record<string, Partial<Translation>> = {
-  "en": DEFAULT_TRANSLATION,
+  DEFAULT_LANGUAGE: DEFAULT_TRANSLATION,
   "de": {
     name: "Trakt Kalender",
     description: "Ein generierter Trakt Kalender",
@@ -172,7 +174,7 @@ export function generateCalendar(shows: TranslatedShow[], movies: TranslatedMovi
     throw new Error("Missing HOSTNAME")
   }
 
-  const language = options ? options.language : "en"
+  const language = options ? options.language : DEFAULT_LANGUAGE
 
 
   const translation: Partial<Translation> | null = INTERNAL_TRANSLATIONS[language] ?? null
