@@ -219,7 +219,6 @@ export interface TraktTranslateCache extends SQLTable<"TraktTranslateCache"> {
 
 }
 
-
 export async function getCacheEntry(trakt_id: SQLTypeFor<TraktCache["trakt_id"]>, trakt_type: SQLTypeFor<TraktCache["type"]>): Promise<TraktCache | null> {
 
     const sql = getDb();
@@ -313,6 +312,26 @@ export async function getAllTraktCaches(): Promise<TraktCache[]> {
     const data = await sql`SELECT * FROM ${sql.unsafe(TRAKT_CACHE_TABLE)};`;
 
     return data as TraktCache[]
+}
+
+export async function getTranslateCacheEntry(trakt_id: SQLTypeFor<TraktTranslateCache["trakt_id"]>, language: SQLTypeFor<TraktTranslateCache["language"]>): Promise<TraktTranslateCache | null> {
+
+    const sql = getDb();
+
+    const data = await sql`SELECT * FROM ${sql.unsafe(TRAKT_TRANSLATE_CACHE_TABLE)} WHERE
+        trakt_id = ${trakt_id}
+        AND language = ${language}
+    ;`;
+
+    if (data.length == 0) {
+        return null;
+    }
+
+    if (data.length == 1) {
+        return data[0] as TraktTranslateCache;
+    }
+
+    throw new Error("Unreachable, multiple ids")
 }
 
 

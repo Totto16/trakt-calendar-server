@@ -153,6 +153,7 @@ async function refreshTraktCache(options: RefreshOptions): Promise<RefreshCacheE
 
 async function refreshTraktTranslateCache(): Promise<RefreshCacheEntry> {
   //TODO
+  await (new Promise((resolve) => setTimeout(resolve, 1)))
   return { total: 0, failed: 0, ok: 0 }
 }
 
