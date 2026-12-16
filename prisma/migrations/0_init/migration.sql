@@ -18,7 +18,7 @@ CREATE TABLE "users" (
 
 -- CreateTable
 CREATE TABLE "auth_state" (
-    "state" UUID NOT NULL,
+    "state" UUID NOT NULL DEFAULT gen_random_uuid(),
     "code_verifier" TEXT NOT NULL,
     "created_at" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
@@ -29,7 +29,7 @@ CREATE TABLE "auth_state" (
 CREATE TABLE "trakt_cache" (
     "trakt_id" BIGINT NOT NULL,
     "type" "trakt_type" NOT NULL,
-    "cache_id" UUID NOT NULL,
+    "cache_id" UUID NOT NULL DEFAULT gen_random_uuid(),
     "last_updated" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "needs_update" BOOLEAN NOT NULL DEFAULT false,
 
@@ -49,7 +49,7 @@ CREATE TABLE "trakt_episode_map" (
 -- CreateTable
 CREATE TABLE "trakt_translate_cache" (
     "trakt_id" BIGINT NOT NULL,
-    "cache_id" UUID NOT NULL,
+    "cache_id" UUID NOT NULL DEFAULT gen_random_uuid(),
     "last_updated" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "needs_update" BOOLEAN NOT NULL DEFAULT false,
 
