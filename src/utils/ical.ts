@@ -30,7 +30,7 @@ interface ShowData {
   trakt_id: SQLPeeledType<TraktId>
 }
 
-function createShowEvent(calendar: ICalCalendar, data: ShowData, showCategory: ICalCategory, language: string): void {
+function createShowEvent(calendar: ICalCalendar, data: ShowData, showCategory: ICalCategory): void {
   const event = calendar.createEvent({
     start: data.start,
     summary: `${data.show.title} S${data.episode.season.toString().padStart(2, "0")}E${data.episode.number.toString().padStart(2, "0")}`,
@@ -71,7 +71,7 @@ interface MovieData {
 }
 
 
-function createMovieEvent(calendar: ICalCalendar, data: MovieData, movieCategory: ICalCategory, language: string): void {
+function createMovieEvent(calendar: ICalCalendar, data: MovieData, movieCategory: ICalCategory): void {
   const event = calendar.createEvent({
     start: data.start,
     summary: data.movie.title,
@@ -222,7 +222,7 @@ export function generateCalendar(shows: TranslatedShow[], movies: TranslatedMovi
           show: hasTranslation("title", show.original.show, translations?.show ?? null) ? language : null
         },
         trakt_id
-      }, showCategory, language)
+      }, showCategory)
     } else {
       if (!show.first_aired || !show.episode) continue
 
@@ -246,7 +246,7 @@ export function generateCalendar(shows: TranslatedShow[], movies: TranslatedMovi
           show: hasTranslation("title", show.show, translations?.show ?? null) ? language : null
         },
         trakt_id
-      }, showCategory, language)
+      }, showCategory)
 
 
     }
@@ -266,7 +266,7 @@ export function generateCalendar(shows: TranslatedShow[], movies: TranslatedMovi
         movie: { title: translate("title", movie.original.movie, translation), },
         translated: hasTranslation("title", movie.original.movie, translation) ? language : null,
         trakt_id
-      }, movieCategory, language)
+      }, movieCategory)
 
     } else {
 
@@ -279,7 +279,7 @@ export function generateCalendar(shows: TranslatedShow[], movies: TranslatedMovi
         movie: { title: translate("title", movie.movie, translation), },
         translated: hasTranslation("title", movie.movie, translation) ? language : null,
         trakt_id
-      }, movieCategory, language)
+      }, movieCategory)
 
 
     }

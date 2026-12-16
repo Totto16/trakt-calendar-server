@@ -91,7 +91,6 @@ async function main(): Promise<void> {
                         throw new Error("Invalid exists query")
                     }
 
-
                     needed = migrationCondition.invert ? !!(res[0].exists) : !(res[0].exists);
 
                     break;
