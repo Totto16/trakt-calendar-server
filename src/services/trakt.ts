@@ -57,7 +57,7 @@ interface MovieV0 {
 export type Movie = MovieV0 /* | MovieV1 */
 
 
-const USER_AGENT = "com.github.Totto16/trakt-calendar-server/1.1.0"
+const USER_AGENT = "com.github.Totto16/trakt-calendar-server/1.2.0"
 
 type RequiredOauth<T> = T;
 
