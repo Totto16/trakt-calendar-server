@@ -23,6 +23,10 @@ interface ShowData {
     number: number
     title: string
   },
+  translated: {
+    show: string | null,
+    episode: string | null,
+  }
   trakt_id: SQLPeeledType<TraktId>
 }
 
@@ -106,17 +110,43 @@ type GenerateOptions = {
   user: User
 }
 
-function translate<T extends string, A extends { [key in T]: string }, B extends { [key in T]: string | null }>(key: T, original: A, translation: B | null): string {
-
-  let result: string = original[key]
+function translate<T extends string, A extends { [key in T]: string }, B extends { [key in T]?: string | null | undefined }>(key: T, original: A, translation: B | null | undefined): string {
 
   if (translation && translation[key]) {
-    result = translation[key]
+    return translation[key]
   }
 
-  return result
+  return original[key]
 
 }
+
+function hasTranslation<T extends string, A extends { [key in T]: string }, B extends { [key in T]?: string | null | undefined }>(key: T, original: A, translation: B | null | undefined): boolean {
+  if (translation && translation[key]) {
+    return true;
+  }
+
+  return false
+
+}
+
+type Translation = {
+  name: string,
+  description: string,
+}
+
+const DEFAULT_TRANSLATION: Translation = {
+  name: "Trakt Calendar",
+  description: "A generated trakt calendar",
+}
+
+//NOTE: add your own language here
+const INTERNAL_TRANSLATIONS: Record<string, Partial<Translation>> = {
+  "en": DEFAULT_TRANSLATION,
+  "de": {
+    name: "Trakt Kalender",
+    description: "Ein generierter Trakt Kalender",
+  }
+} as const
 
 export function generateCalendar(shows: TranslatedShow[], movies: TranslatedMovie[], options: GenerateOptions | null): string {
 
@@ -126,16 +156,20 @@ export function generateCalendar(shows: TranslatedShow[], movies: TranslatedMovi
 
   const language = options ? options.language : "en"
 
+
+  const translation: Partial<Translation> | null = INTERNAL_TRANSLATIONS[language] ?? null
+
   const calendar = ical({
-    name: "Trakt Calendar",
+    name: translate("name", DEFAULT_TRANSLATION, translation),
     timezone: "UTC",
     color: COLOR_OLD,
-    description: "Trakt Calendar",
+    description: translate("description", DEFAULT_TRANSLATION, translation),
     prodId: `//${process.env.HOSTNAME}//trakt-calendar-server//${language.toUpperCase()}`,
-
     source: "https://trakt.tv/",
-
   })
+
+  calendar.x("X-LANGUAGE", language)
+
 
   //NOTE: google calendar doesn't support color, even if there are RFC's specifying how to use it, apple uses a custom "X-" identifier for color
   // COLOR     Property     RFC 7986 section 5.9. COLOR Property
@@ -181,6 +215,10 @@ export function generateCalendar(shows: TranslatedShow[], movies: TranslatedMovi
         }, show: {
           title: translate("title", show.original.show, translations?.show ?? null)
         },
+        translated: {
+          episode: hasTranslation("title", show.original.episode, translations?.episode ?? null) ? language : null,
+          show: hasTranslation("title", show.original.show, translations?.show ?? null) ? language : null
+        },
         trakt_id
       }, showCategory, language)
     } else {
@@ -200,6 +238,10 @@ export function generateCalendar(shows: TranslatedShow[], movies: TranslatedMovi
           title: translate("title", show.episode, translations?.episode ?? null)
         }, show: {
           title: translate("title", show.show, translations?.show ?? null)
+        },
+        translated: {
+          episode: hasTranslation("title", show.episode, translations?.episode ?? null) ? language : null,
+          show: hasTranslation("title", show.show, translations?.show ?? null) ? language : null
         },
         trakt_id
       }, showCategory, language)
