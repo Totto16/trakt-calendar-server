@@ -145,7 +145,7 @@ export function generateCalendar(shows: TranslatedShow[], movies: TranslatedMovi
   calendar.x("X-COLOR", COLOR_OLD)
 
   if (options) {
-    calendar.url(new URL((`https://${process.env.HOSTNAME}/api/v2/ical?user_id=${sql_peel(options.user.user_id)}}&secret=${sql_peel(options.user.secret)}&language=${options.language}`)).toString())
+    calendar.url(new URL((`https://${process.env.HOSTNAME}/api/v2/ical?user_id=${sql_peel(options.user.user_id)}&secret=${sql_peel(options.user.secret)}&language=${options.language}`)).toString())
   }
 
 
