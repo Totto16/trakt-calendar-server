@@ -2,14 +2,13 @@
 
 import { get, put } from "@vercel/blob";
 import type { EpisodeSummary, EpisodeTranslations, Movie, MovieSummary, MovieTranslations, Show, ShowSummary, ShowTranslations, TraktId } from "../services/trakt";
-import { updateTraktCacheSetNeedsUpdate, type TraktType, type User } from "./db";
-import { sql_boolean, sql_peel } from "./sql";
+import { prisma, type TraktType, type User } from "./db";
 
 
 function getUserFilenames(user: User) {
     return {
-        episodesFile: `users/by_id/${sql_peel(user.user_id)}/episodes.json`,
-        moviesFile: `users/by_id/${sql_peel(user.user_id)}/movies.json`,
+        episodesFile: `users/by_id/${user.user_id}/episodes.json`,
+        moviesFile: `users/by_id/${user.user_id}/movies.json`,
     }
 }
 
@@ -37,10 +36,10 @@ export type UpdateStats = {
     changed: number
 }
 
-async function markAsChangedCache(id: TraktId): Promise<void> {
+async function markAsChangedCache(trakt_id: TraktId): Promise<void> {
 
     await Promise.all([
-        updateTraktCacheSetNeedsUpdate(id, sql_boolean(true)),
+        prisma.traktCache.update({ where: { trakt_id }, data: { needs_update: true } }),
         //TODO 
         //  updateTraktTranslateCacheSetNeedsUpdate(id, sql_boolean(true))
     ])
@@ -126,7 +125,7 @@ export async function addNewEntries(user: User, entries: [Show[], Movie[]]): Pro
 
 }
 
-export type SummaryFor<T> = T extends TraktType.show ? ShowSummary : T extends TraktType.episode ? EpisodeSummary : T extends TraktType.movie ? MovieSummary : never
+export type SummaryFor<T> = T extends typeof TraktType.show ? ShowSummary : T extends typeof TraktType.episode ? EpisodeSummary : T extends typeof TraktType.movie ? MovieSummary : never
 
 
 export async function getTraktCacheEntryFor<T extends TraktType>(type: T, cache_id: string): Promise<SummaryFor<T> | null> {
@@ -146,7 +145,7 @@ export async function setTraktCacheEntryFor<T extends TraktType>(type: T, cache_
 }
 
 
-export type TranslationsFor<T> = T extends TraktType.show ? ShowTranslations : T extends TraktType.episode ? EpisodeTranslations : T extends TraktType.movie ? MovieTranslations : never
+export type TranslationsFor<T> = T extends typeof TraktType.show ? ShowTranslations : T extends typeof TraktType.episode ? EpisodeTranslations : T extends typeof TraktType.movie ? MovieTranslations : never
 
 
 

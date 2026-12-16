@@ -2,7 +2,6 @@
 import ical, { ICalCategory, ICalEventClass, type ICalCalendar } from "ical-generator"
 import dayjs from "dayjs"
 import { isExtendedShow, isExtendedMovie, type TranslatedShow, type TranslatedMovie } from "./cache"
-import { sql_peel, type SQLPeeledType } from "./sql"
 import type { TraktId } from "../services/trakt"
 import type { User } from "./db"
 
@@ -27,7 +26,7 @@ interface ShowData {
     show: string | null,
     episode: string | null,
   }
-  trakt_id: SQLPeeledType<TraktId>
+  trakt_id: TraktId
 }
 
 // we changed the structure of the entries in some cases, so i e.g. imported the events into Google calendar, but set class to private, and now it want update it, as it's the same sequence, so this is kind of an "ABI" for the type, if we use the default 0 or this everywhere doesn't make that huge of a difference for new imports, but it fixes my old ones
@@ -70,7 +69,7 @@ interface MovieData {
   movie: {
     title: string
   },
-  trakt_id: SQLPeeledType<TraktId>,
+  trakt_id: TraktId,
   translated: string | null,
 }
 
@@ -195,7 +194,7 @@ export function generateCalendar(shows: TranslatedShow[], movies: TranslatedMovi
   for (const { show, translations } of shows) {
     if (isExtendedShow(show)) {
 
-      const trakt_id = sql_peel(show.original.episode.ids.trakt)
+      const trakt_id = show.original.episode.ids.trakt
 
       let images: string[] | null = null
       if (show.episode.images?.screenshot) {

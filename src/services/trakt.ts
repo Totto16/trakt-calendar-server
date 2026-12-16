@@ -1,17 +1,14 @@
 // src/services/trakt.ts
 import axios, { type RawAxiosRequestHeaders } from 'axios'
-import { sql_peel, type SQLBigInt, type SQLPeeledType } from '../utils/sql'
 import { global_stats } from '../utils/globals'
+import type { TraktCache } from '../utils/db'
 
 const TRAKT_API = 'https://api.trakt.tv'
 const TRAKT_AUTH_API = 'https://auth.trakt.tv'
 
 
-export type TraktId = SQLBigInt & { readonly __trakt_id: true }
+export type TraktId = TraktCache["trakt_id"]
 
-export function to_trakt_id(type: SQLPeeledType<SQLBigInt>): TraktId {
-  return type as unknown as TraktId
-}
 
 interface TraktIds {
   "imdb"?: string | null,
@@ -129,7 +126,7 @@ export async function getSummaryMovie(
 ): Promise<MovieSummary> {
 
   const response = await axios.get(
-    `${TRAKT_API}/movies/${sql_peel(id)}?extended=full`,
+    `${TRAKT_API}/movies/${id}?extended=full`,
     {
       headers: trakt_headers(token),
     }
@@ -202,7 +199,7 @@ export async function getSummaryShow(
 ): Promise<ShowSummary> {
 
   const response = await axios.get(
-    `${TRAKT_API}/shows/${sql_peel(id)}?extended=full`,
+    `${TRAKT_API}/shows/${id}?extended=full`,
     {
       headers: trakt_headers(token),
     }
@@ -250,7 +247,7 @@ export async function getSummaryEpisode(
 ): Promise<EpisodeSummary> {
 
   const response = await axios.get(
-    `${TRAKT_API}/shows/${sql_peel(show_id)}/seasons/${season}/episodes/${episode}?extended=full`,
+    `${TRAKT_API}/shows/${show_id}/seasons/${season}/episodes/${episode}?extended=full`,
     {
       headers: trakt_headers(token),
     }
@@ -283,7 +280,7 @@ export async function getMovieTranslations(
 ): Promise<MovieTranslations> {
 
   const response = await axios.get(
-    `${TRAKT_API}/movies/${sql_peel(id)}/translations${language ? `?language=${language}` : ""}`,
+    `${TRAKT_API}/movies/${id}/translations${language ? `?language=${language}` : ""}`,
     {
       headers: trakt_headers(token),
     }
@@ -317,7 +314,7 @@ export async function getShowTranslations(
 ): Promise<ShowTranslations> {
 
   const response = await axios.get(
-    `${TRAKT_API}/shows/${sql_peel(id)}/translations${language ? `?language=${language}` : ""}`,
+    `${TRAKT_API}/shows/${id}/translations${language ? `?language=${language}` : ""}`,
     {
       headers: trakt_headers(token),
     }
@@ -354,7 +351,7 @@ export async function getEpisodeTranslations(
 ): Promise<EpisodeTranslations> {
 
   const response = await axios.get(
-    `${TRAKT_API}/shows/${sql_peel(show_id)}/seasons/${season}/episodes/${episode}/translations${language ? `?language=${language}` : ""}`,
+    `${TRAKT_API}/shows/${show_id}/seasons/${season}/episodes/${episode}/translations${language ? `?language=${language}` : ""}`,
     {
       headers: trakt_headers(token),
     }

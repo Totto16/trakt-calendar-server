@@ -1,11 +1,10 @@
 // api/ical.ts
-import { getUser } from '../../src/utils/db';
+import { prisma } from '../../src/utils/db';
 import { generateCalendar } from '../../src/utils/ical'
 import { getAllEntries } from '../../src/utils/blob'
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { refreshDataForUser } from '../../src/utils/fetch';
 import { isValidLanguage } from '../../src/services/trakt';
-import { sql_serial, sql_varchar } from '../../src/utils/sql';
 import { extendEntries } from '../../src/utils/cache';
 import { initializeGlobals } from '../../src/utils/globals';
 
@@ -41,7 +40,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
 
     initializeGlobals()
 
-    const user = await getUser(sql_serial(idNum), sql_varchar<255>(secret, 255))
+    const user = await prisma.user.findUnique({
+      where: {
+        user_id: idNum,
+        secret,
+      }
+    })
 
     if (user == null) {
       return res.status(401).send('Invalid credentials')

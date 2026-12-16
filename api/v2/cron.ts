@@ -5,7 +5,7 @@ import { refreshDataForUser, type RefreshDataEntry } from "../../src/utils/fetch
 import { addToDate, addToDateFrac, type TimeRange } from "../../src/utils/date";
 import { processEntries, updateTraktCacheEntryFor, type EntryResult, type EpisodeData, type FillOptionsEntry } from "../../src/utils/cache";
 import { global_stats, initializeGlobals, type GlobalStats } from "../../src/utils/globals";
-import { to_trakt_id, type TraktId } from "../../src/services/trakt";
+import { type TraktId } from "../../src/services/trakt";
 import type { SummaryFor } from "../../src/utils/blob";
 
 
@@ -68,7 +68,7 @@ type RefreshCacheEntry = {
 }
 
 
-async function updateTraktCacheImpl(cache: TraktCache, stopAt: Date, episodesMap: Map<SQLPeeledType<TraktId>, EpisodeData>): Promise<EntryResult> {
+async function updateTraktCacheImpl(cache: TraktCache, stopAt: Date, episodesMap: Map<TraktId, EpisodeData>): Promise<EntryResult> {
 
   const callback = <T extends TraktType>(_id: TraktId, _entry: SummaryFor<T>): boolean => {
     const now = new Date()
@@ -78,7 +78,7 @@ async function updateTraktCacheImpl(cache: TraktCache, stopAt: Date, episodesMap
     return (stopAt.getTime() >= now.getTime());
   }
 
-  const options: FillOptionsEntry<TraktType> = sql_peel(cache.type) == TraktType.episode ? {
+  const options: FillOptionsEntry<TraktType> = cache.type == TraktType.episode ? {
     callback,
     map: episodesMap
   } : {
@@ -86,7 +86,7 @@ async function updateTraktCacheImpl(cache: TraktCache, stopAt: Date, episodesMap
   }
 
 
-  const result = await processEntries(sql_peel(cache.type), sql_peel(cache.trakt_id), options, updateTraktCacheEntryFor)
+  const result = await processEntries(cache.type, cache.trakt_id, options, updateTraktCacheEntryFor)
 
   return result;
 

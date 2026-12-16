@@ -7,8 +7,6 @@ import { AxiosError } from "axios";
 import { initializeGlobals } from "../../../src/utils/globals";
 import { prisma, type AuthState, type User } from "../../../src/utils/db";
 
-// we use Varchar 255,note this is done manually
-const MAX_SECRET_VARCHAR_LENGTH = 255
 
 function getUserSecret(): string {
 
@@ -20,11 +18,6 @@ function getUserSecret(): string {
   }
 
   const secret = generateRandomString(16);
-
-
-  if (secret.length > MAX_SECRET_VARCHAR_LENGTH) {
-    throw new Error(`Invalid SQL VarChar creation: expected length to be at maximum ${MAX_SECRET_VARCHAR_LENGTH} but got ${secret.length}`)
-  }
 
   return secret
 }
