@@ -15,7 +15,7 @@ export default defineConfig([
     },
   },
   {
-    ignores: ["dist/", "./eslint.config.mts"],
+    ignores: ["dist/"],
   },
   {
     rules: {

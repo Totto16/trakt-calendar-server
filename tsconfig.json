@@ -1,22 +1,14 @@
 {
-  "compilerOptions": {
-    "target": "ES2020",
-    "module": "CommonJS",
-    "outDir": "dist",
-    "lib": [
-      "ES2021"
+    "files": [],
+    "references": [
+        {
+            "path": "./tsconfig.web.json"
+        },
+        {
+            "path": "./tsconfig.dev.json"
+        },
+        {
+            "path": "./tsconfig.prisma.json"
+        }
     ],
-    "strict": true,
-    "esModuleInterop": true,
-    "types": [
-      "node"
-    ],
-    "sourceMap": false,
-    "forceConsistentCasingInFileNames": true,
-    "skipLibCheck": true
-  },
-  "include": [
-    "src",
-    "api"
-  ]
 }

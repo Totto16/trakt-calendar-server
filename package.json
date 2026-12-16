@@ -10,7 +10,9 @@
     "build:static": "node dist/src/cli/static.js",
     "build": "npm run build:compile && npm run build:db && npm run build:static",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "contract:emit": "prisma contract emit",
+    "db:emit": "npx prisma contract emit"
   },
   "keywords": [],
   "author": "",
@@ -23,6 +25,7 @@
     "eslint": "^10.17.0",
     "globals": "^17.15.0",
     "jiti": "^2.7.0",
+    "prisma": "^8.0.0-rc.43",
     "ts-node": "^10.9.2",
     "type-testing": "^0.2.0",
     "typescript": "^6.0.3",
@@ -30,11 +33,21 @@
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",
+    "@prisma/adapter-neon": "^8.1.0-dev.12",
+    "@prisma/client": "^8.1.0-dev.12",
+    "@prisma/orm-family-sql": "^8.0.0-rc.28",
+    "@prisma/orm-framework": "^8.0.0-rc.28",
+    "@prisma/orm-postgres": "^8.0.0-rc.28",
+    "@prisma/orm-target-postgres": "^8.0.0-rc.28",
+    "@prisma/orm-toolchain": "^8.0.0-rc.28",
+    "@types/pg": "^8.23.1",
     "@vercel/blob": "^2.9.0",
     "axios": "^1.22.0",
     "dayjs": "^1.11.23",
     "dotenv": "^18.0.10",
-    "ical-generator": "^11.1.4"
+    "ical-generator": "^11.1.4",
+    "pg": "^8.23.1",
+    "temporal-polyfill": "^1.0.9"
   },
   "devEngines": {
     "packageManager": {
@@ -44,6 +57,6 @@
     }
   },
   "allowScripts": {
-    "esbuild@0.27.0": true
+    "esbuild": true
   }
 }
