@@ -555,7 +555,9 @@ export async function extendEntries(originalShows: Show[], originalMovies: Movie
                 showImpl = show
             }
 
-            const translations: AllShowTranslation | null = null
+            const showTranslationEntry = cachedShowTranslations.get(sql_peel(show.show.ids.trakt)) ?? null
+            const episodeTranslationEntry = cachedEpisodeTranslations.get(sql_peel(show.episode.ids.trakt)) ?? null
+            const translations: AllShowTranslation | null = { episode: episodeTranslationEntry, show: showTranslationEntry }
 
             shows.push({ show: showImpl, translations })
 
@@ -579,10 +581,10 @@ export async function extendEntries(originalShows: Show[], originalMovies: Movie
                 movieImpl = movie
             }
 
-            const translation: MovieTranslation | null = null
+            const translation: MovieTranslation | null = cachedMovieTranslations.get(sql_peel(movie.movie.ids.trakt)) ?? null
+
 
             movies.push({ movie: movieImpl, translation })
-
 
         }
 
