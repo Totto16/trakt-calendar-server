@@ -1,6 +1,7 @@
 import { neon, types } from "@neondatabase/serverless";
 import type { SQLBigInt, SQLBigIntPeeledType, SQLBoolean, SQLDefault, SQLEnum, SQLInt, SQLNotNull, SQLPrimaryKey, SQLSerial, SQLTable, SQLText, SQLTimestampZ, SQLTypeFor, SQLUnique, SQLUUID, SQLVarChar } from "./sql";
 
+import { db } from '../../prisma/db'
 
 export interface User extends SQLTable<"User"> {
     user_id: SQLPrimaryKey<SQLSerial>;

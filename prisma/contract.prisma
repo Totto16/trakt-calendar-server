@@ -1,5 +1,10 @@
 // use prisma-8
 
+database {
+  version      = 17
+  capabilities = [neonAdapter.capabilities, neonHttp.capabilities]
+}
+
 model User {
   id        Int                @id @default(autoincrement())
   email     String             @unique
