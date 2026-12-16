@@ -58,7 +58,7 @@ interface MovieV0 {
 export type Movie = MovieV0 /* | MovieV1 */
 
 
-const USER_AGENT = `com.github.Totto16/${packageInfo.name}/${packageInfo.version}`
+const USER_AGENT = `com.github.${packageInfo.author}/${packageInfo.name}/${packageInfo.version}`
 
 type RequiredOauth<T> = T;
 

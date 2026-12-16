@@ -16,7 +16,7 @@
     "db:migrate": "pnpm exec prisma migrate dev --name update_schema"
   },
   "keywords": [],
-  "author": "",
+  "author": "Totto16",
   "license": "ISC",
   "type": "commonjs",
   "devDependencies": {
