@@ -30,12 +30,16 @@ interface ShowData {
   trakt_id: SQLPeeledType<TraktId>
 }
 
+// we changed the structure of the entries in some cases, so i e.g. imported the events into Google calendar, but set class to private, and now it want update it, as it's the same sequence, so this is kind of an "ABI" for the type, if we use the default 0 or this everywhere doesn't make that huge of a difference for new imports, but it fixes my old ones
+const SEQUENCE_FOR_INTERNAL_CHANGE = 5
+
 function createShowEvent(calendar: ICalCalendar, data: ShowData, showCategory: ICalCategory): void {
   const event = calendar.createEvent({
     start: data.start,
     summary: `${data.show.title} S${data.episode.season.toString().padStart(2, "0")}E${data.episode.number.toString().padStart(2, "0")}`,
     description: data.episode.title,
-    end: data.end
+    end: data.end,
+    sequence: SEQUENCE_FOR_INTERNAL_CHANGE
   })
 
 
@@ -75,7 +79,8 @@ function createMovieEvent(calendar: ICalCalendar, data: MovieData, movieCategory
   const event = calendar.createEvent({
     start: data.start,
     summary: data.movie.title,
-    end: null
+    end: null,
+    sequence: SEQUENCE_FOR_INTERNAL_CHANGE
   })
 
 
