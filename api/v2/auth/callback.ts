@@ -6,6 +6,7 @@ import { NeonDbError } from "@neondatabase/serverless";
 import { AxiosError } from "axios";
 import { initializeGlobals } from "../../../src/utils/globals";
 import { prisma, type AuthState, type User } from "../../../src/utils/db";
+import { PrismaClientKnownRequestError } from "@prisma/client/runtime/client";
 
 
 function getUserSecret(): string {
@@ -83,6 +84,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
 
     if (err instanceof NeonDbError) {
       if (err.code == "23505") {
+        return res.status(400).send('An User with this trakt ID already exists')
+      }
+    } if (err instanceof PrismaClientKnownRequestError) {
+      if (err.code == "P2002") {
         return res.status(400).send('An User with this trakt ID already exists')
       }
     } else if (err instanceof AxiosError) {
