@@ -265,8 +265,7 @@ export async function getSummaryEpisode(
   return response.data as EpisodeSummary
 }
 
-//TODO
-export type MovieTranslationSingle = {
+export type MovieTranslation = {
   "title": string | null,
   "overview": string | null,
   "tagline": string | null,
@@ -275,15 +274,16 @@ export type MovieTranslationSingle = {
 
 }
 
-export type MovieTranslation = MovieTranslationSingle[]
+export type MovieTranslations = MovieTranslation[]
 
-export async function getMovieTranslation(
+export async function getMovieTranslations(
   token: OptionalOauth<string>,
-  id: TraktId
-): Promise<MovieTranslation> {
+  id: TraktId,
+  language: string | null
+): Promise<MovieTranslations> {
 
   const response = await axios.get(
-    `${TRAKT_API}/movies/${sql_peel(id)}/translations`,
+    `${TRAKT_API}/movies/${sql_peel(id)}/translations${language ? `?language=${language}` : ""}`,
     {
       headers: trakt_headers(token),
     }
@@ -295,11 +295,11 @@ export async function getMovieTranslation(
   }
 
   global_stats.http.trakt.get++;
-  return response.data as MovieTranslation
+  return response.data as MovieTranslations
 }
 
 
-export type ShowTranslationSingle = {
+export type ShowTranslation = {
   "title": string | null,
   "overview": string | null,
   "tagline": string | null,
@@ -308,15 +308,16 @@ export type ShowTranslationSingle = {
 
 }
 
-export type ShowTranslation = ShowTranslationSingle[]
+export type ShowTranslations = ShowTranslation[]
 
-export async function getShowTranslation(
+export async function getShowTranslations(
   token: OptionalOauth<string>,
-  id: TraktId
-): Promise<ShowTranslation> {
+  id: TraktId,
+  language: string | null
+): Promise<ShowTranslations> {
 
   const response = await axios.get(
-    `${TRAKT_API}/shows/${sql_peel(id)}/translations`,
+    `${TRAKT_API}/shows/${sql_peel(id)}/translations${language ? `?language=${language}` : ""}`,
     {
       headers: trakt_headers(token),
     }
@@ -328,34 +329,32 @@ export async function getShowTranslation(
   }
 
   global_stats.http.trakt.get++;
-  return response.data as ShowTranslation
+  return response.data as ShowTranslations
 }
 
 
 
 
-export type EpisodeTranslationSingle = {
+export type EpisodeTranslation = {
   "title": string | null,
   "overview": string | null,
   "language": string,
   "country": string
 }
 
-export type EpisodeTranslation = EpisodeTranslationSingle[]
+export type EpisodeTranslations = EpisodeTranslation[]
 
 
-
-
-
-export async function getEpisodeTranslation(
+export async function getEpisodeTranslations(
   token: OptionalOauth<string>,
   show_id: TraktId,
   season: number,
   episode: number,
-): Promise<EpisodeTranslation> {
+  language: string | null
+): Promise<EpisodeTranslations> {
 
   const response = await axios.get(
-    `${TRAKT_API}/shows/${sql_peel(show_id)}/seasons/${season}/episodes/${episode}/translations`,
+    `${TRAKT_API}/shows/${sql_peel(show_id)}/seasons/${season}/episodes/${episode}/translations${language ? `?language=${language}` : ""}`,
     {
       headers: trakt_headers(token),
     }
@@ -367,7 +366,7 @@ export async function getEpisodeTranslation(
   }
 
   global_stats.http.trakt.get++;
-  return response.data as EpisodeTranslation
+  return response.data as EpisodeTranslations
 }
 
 

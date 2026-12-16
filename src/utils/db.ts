@@ -196,16 +196,10 @@ export interface TraktCache extends SQLTable<"TraktCache"> {
 
 
 export interface TraktTranslateCache extends SQLTable<"TraktTranslateCache"> {
-    trakt_id: SQLNotNull<SQLBigInt>,
-    language: SQLNotNull<SQLChar<2>>,
+    trakt_id: SQLPrimaryKey<SQLNotNull<SQLBigInt>>,
     cache_id: SQLDefault<SQLNotNull<SQLUnique<SQLUUID>>, "gen_random_uuid()">,
     last_updated: SQLDefault<SQLNotNull<SQLTimestampZ>, "now()">
     needs_update: SQLDefault<SQLNotNull<SQLBoolean>, "FALSE">
-
-    __primary_key: [
-        "trakt_id",
-        "language"
-    ]
 
     __foreign_keys: {
         "trakt_id": {
@@ -313,13 +307,12 @@ export async function getAllTraktCaches(): Promise<TraktCache[]> {
     return data as TraktCache[]
 }
 
-export async function getTranslateCacheEntry(trakt_id: SQLTypeFor<TraktTranslateCache["trakt_id"]>, language: SQLTypeFor<TraktTranslateCache["language"]>): Promise<TraktTranslateCache | null> {
+export async function getTranslateCacheEntry(trakt_id: SQLTypeFor<TraktTranslateCache["trakt_id"]>): Promise<TraktTranslateCache | null> {
 
     const sql = getDb();
 
     const data = await sql`SELECT * FROM ${sql.unsafe(TRAKT_TRANSLATE_CACHE_TABLE)} WHERE
         trakt_id = ${trakt_id}
-        AND language = ${language}
     ;`;
 
     if (data.length == 0) {
@@ -333,26 +326,25 @@ export async function getTranslateCacheEntry(trakt_id: SQLTypeFor<TraktTranslate
     throw new Error("Unreachable, multiple ids")
 }
 
-export async function getTranslateCacheEntries(trakt_ids: Array<SQLTypeFor<TraktCache["trakt_id"]>>, language: SQLTypeFor<TraktTranslateCache["language"]>): Promise<TraktTranslateCache[]> {
+export async function getTranslateCacheEntries(trakt_ids: Array<SQLTypeFor<TraktCache["trakt_id"]>>): Promise<TraktTranslateCache[]> {
 
     const sql = getDb();
 
     const data = await sql`SELECT * FROM ${sql.unsafe(TRAKT_TRANSLATE_CACHE_TABLE)} WHERE
         trakt_id = ANY(${trakt_ids})
-        AND language = ${language}
     ;`;
 
 
     return data as TraktTranslateCache[]
 }
 
-export async function addTraktTranslateCache(trakt_id: SQLTypeFor<TraktTranslateCache["trakt_id"]>, language: SQLTypeFor<TraktTranslateCache["language"]>): Promise<TraktTranslateCache> {
+export async function addTraktTranslateCache(trakt_id: SQLTypeFor<TraktTranslateCache["trakt_id"]>): Promise<TraktTranslateCache> {
 
     const sql = getDb();
 
     const data = await sql`INSERT INTO ${sql.unsafe(TRAKT_TRANSLATE_CACHE_TABLE)} (trakt_id, language)
 VALUES
-    (${trakt_id}, ${language})
+    (${trakt_id})
 RETURNING *;`;
 
     if (data.length != 1) {

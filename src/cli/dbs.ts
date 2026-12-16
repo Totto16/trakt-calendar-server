@@ -23,6 +23,7 @@ type MigrationExistsColumn = {
     "column": string,
     "type": string,
     "schema": string
+    invert?: boolean
 }
 
 
@@ -72,9 +73,8 @@ async function main(): Promise<void> {
                         throw new Error("Invalid exists query")
                     }
 
-                    if (res[0].exists) {
-                        needed = false;
-                    }
+                    needed = !(res[0].exists);
+
                     break;
                 }
                 case "exists_column": {
@@ -91,9 +91,9 @@ async function main(): Promise<void> {
                         throw new Error("Invalid exists query")
                     }
 
-                    if (res[0].exists) {
-                        needed = false;
-                    }
+
+                    needed = migrationCondition.invert ? !!(res[0].exists) : !(res[0].exists);
+
                     break;
                 }
                 default: {

@@ -1,9 +1,9 @@
 import { AxiosError } from "axios"
-import { getEpisodeTranslation, getMovieTranslation, getShowTranslation, getSummaryEpisode, getSummaryMovie, getSummaryShow, to_trakt_id, type EpisodeSummary, type EpisodeTranslation, type EpisodeTranslationSingle, type Movie, type MovieSummary, type MovieTranslation, type MovieTranslationSingle, type Show, type ShowSummary, type ShowTranslation, type ShowTranslationSingle, type TraktId } from "../services/trakt"
-import { getTraktCacheEntryFor, getTraktTranslateCacheEntryFor, setTraktCacheEntryFor, setTraktTranslateCacheEntryFor, type SummaryFor, type TranslationFor } from "./blob"
+import { getEpisodeTranslations, getMovieTranslations, getShowTranslations, getSummaryEpisode, getSummaryMovie, getSummaryShow, to_trakt_id, type EpisodeSummary, type EpisodeTranslation, type EpisodeTranslations, type Movie, type MovieSummary, type MovieTranslation, type MovieTranslations, type Show, type ShowSummary, type ShowTranslation, type ShowTranslations, type TraktId } from "../services/trakt"
+import { getTraktCacheEntryFor, getTraktTranslateCacheEntryFor, setTraktCacheEntryFor, setTraktTranslateCacheEntryFor, type SummaryFor, type TranslationsFor } from "./blob"
 import { addToDateFrac, type TimeRange } from "./date"
 import { addTraktCache, addTraktEpisodeMap, addTraktTranslateCache, getCacheEntries, getTraktEpisodeMap, getTranslateCacheEntries, TraktType, updateTraktCacheSetAsUpdated, type TraktCache, type TraktTranslateCache } from "./db"
-import { sql_bigint, sql_char, sql_enum, sql_int, sql_peel, SQLPeeledType } from "./sql"
+import { sql_bigint, sql_enum, sql_int, sql_peel, SQLPeeledType } from "./sql"
 
 
 async function getCachedEntries<T extends TraktType>(type: T, ids: Set<SQLPeeledType<TraktId>>): Promise<Map<SQLPeeledType<TraktId>, SummaryFor<T>>> {
@@ -35,15 +35,15 @@ async function getCachedEntries<T extends TraktType>(type: T, ids: Set<SQLPeeled
     return resultMap;
 }
 
-async function getCachedTranslationEntries<T extends TraktType>(language: string, type: T, ids: Set<SQLPeeledType<TraktId>>): Promise<Map<SQLPeeledType<TraktId>, TranslationFor<T>>> {
+async function getCachedTranslationEntries<T extends TraktType>(type: T, ids: Set<SQLPeeledType<TraktId>>): Promise<Map<SQLPeeledType<TraktId>, TranslationsFor<T>>> {
 
-    const entries = await getTranslateCacheEntries([...ids].map(id => sql_bigint(id)), sql_char<2>(language, 2))
+    const entries = await getTranslateCacheEntries([...ids].map(id => sql_bigint(id)))
 
     const entriesMap = new Map<SQLPeeledType<TraktId>, TraktTranslateCache>(
         entries.map(entry => [sql_peel(entry.trakt_id), entry])
     );
 
-    const resultMap = new Map<SQLPeeledType<TraktId>, TranslationFor<T>>();
+    const resultMap = new Map<SQLPeeledType<TraktId>, TranslationsFor<T>>();
 
     const promises: Promise<void>[] = []
 
@@ -51,7 +51,7 @@ async function getCachedTranslationEntries<T extends TraktType>(language: string
         const entry = entriesMap.get(id)
         if (entry) {
             promises.push((async (): Promise<void> => {
-                const value = await getTraktTranslateCacheEntryFor<T>(type, language, sql_peel(entry.cache_id))
+                const value = await getTraktTranslateCacheEntryFor<T>(type, sql_peel(entry.cache_id))
                 if (value) {
                     resultMap.set(id, value)
                 }
@@ -98,7 +98,7 @@ type FillOptionsImpl<T extends TraktType, E> = T extends TraktType.episode ? Fil
 
 export type FillOptionsEntry<T extends TraktType> = FillOptionsImpl<T, SummaryFor<T>>
 
-export type FillOptionsTranslation<T extends TraktType> = FillOptionsImpl<T, TranslationFor<T>>
+export type FillOptionsTranslation<T extends TraktType> = FillOptionsImpl<T, TranslationsFor<T>>
 
 function isRateLimitError(err: unknown): err is AxiosError {
     if (err instanceof AxiosError) {
@@ -140,9 +140,11 @@ type EntryResultRateLimited = {
     retry_after: null | TimeRange
 }
 
-export type FillAddCallbackEntry<T extends TraktType> = (type: T, trakt_id: TraktId, summary: SummaryFor<T>) => Promise<void>;
+export type FillAddCallbackEntryImpl<T extends TraktType, E> = (type: T, trakt_id: TraktId, summary: E) => Promise<void>;
 
-export type FillAddCallbackTranslation<T extends TraktType> = (type: T, language: string, trakt_id: TraktId, summary: TranslationFor<T>) => Promise<void>;
+export type FillAddCallbackEntry<T extends TraktType> = FillAddCallbackEntryImpl<T, SummaryFor<T>>
+
+export type FillAddCallbackTranslation<T extends TraktType> = FillAddCallbackEntryImpl<T, TranslationsFor<T>>
 
 export type EntryResult = EntryResultOk | EntryResultErr | EntryResultRateLimited | EntryResultAborted
 
@@ -215,22 +217,22 @@ async function fillEntries<T extends TraktType>(type: T, ids: Set<SQLPeeledType<
     return { type: "ok" };
 }
 
-async function addTraktTranslateCacheEntryFor<T extends TraktType>(type: T, language: string, trakt_id: TraktId, summary: TranslationFor<T>): Promise<void> {
+async function addTraktTranslateCacheEntryFor<T extends TraktType>(type: T, trakt_id: TraktId, summary: TranslationsFor<T>): Promise<void> {
 
-    const entry = await addTraktTranslateCache(trakt_id, sql_char<2>(language, 2));
+    const entry = await addTraktTranslateCache(trakt_id);
 
-    await setTraktTranslateCacheEntryFor<T>(type, language, sql_peel(entry.cache_id), summary)
+    await setTraktTranslateCacheEntryFor<T>(type, sql_peel(entry.cache_id), summary)
 
 }
 
 
-export async function processTranslationEntries<T extends TraktType>(type: T, language: string, id: SQLPeeledType<TraktId>, options: FillOptionsTranslation<T>, add_callback: FillAddCallbackTranslation<T>): Promise<EntryResult> {
+export async function processTranslationEntries<T extends TraktType>(type: T, id: SQLPeeledType<TraktId>, options: FillOptionsTranslation<T>, add_callback: FillAddCallbackTranslation<T>): Promise<EntryResult> {
     try {
         switch (type) {
             case TraktType.show: {
                 const trakt_id = to_trakt_id(id)
-                const summary = await getShowTranslation(null, trakt_id)
-                const [canProceed, _] = await Promise.all([(options as FillOptionsTranslation<TraktType.show>).callback(trakt_id, summary), (add_callback as FillAddCallbackTranslation<TraktType.show>)(type, language, trakt_id, summary)])
+                const translations = await getShowTranslations(null, trakt_id, null)
+                const [canProceed, _] = await Promise.all([(options as FillOptionsTranslation<TraktType.show>).callback(trakt_id, translations), (add_callback as FillAddCallbackTranslation<TraktType.show>)(type, trakt_id, translations)])
                 if (!canProceed) {
                     return { type: "aborted" }
                 }
@@ -246,8 +248,8 @@ export async function processTranslationEntries<T extends TraktType>(type: T, la
                     throw new Error("Invalid get of episode")
                 }
 
-                const summary = await getEpisodeTranslation(null, entry.show_id, entry.season, entry.episode)
-                const [canProceed, _] = await Promise.all([(options as FillOptionsTranslation<TraktType.episode>).callback(trakt_id, summary), (add_callback as FillAddCallbackTranslation<TraktType.episode>)(type, language, trakt_id, summary)])
+                const translations = await getEpisodeTranslations(null, entry.show_id, entry.season, entry.episode, null)
+                const [canProceed, _] = await Promise.all([(options as FillOptionsTranslation<TraktType.episode>).callback(trakt_id, translations), (add_callback as FillAddCallbackTranslation<TraktType.episode>)(type, trakt_id, translations)])
                 if (!canProceed) {
                     return { type: "aborted" }
                 }
@@ -256,8 +258,8 @@ export async function processTranslationEntries<T extends TraktType>(type: T, la
             }
             case TraktType.movie: {
                 const trakt_id = to_trakt_id(id)
-                const summary = await getMovieTranslation(null, trakt_id)
-                const [canProceed, _] = await Promise.all([(options as FillOptionsTranslation<TraktType.movie>).callback(trakt_id, summary), (add_callback as FillAddCallbackTranslation<TraktType.movie>)(type, language, trakt_id, summary)])
+                const translations = await getMovieTranslations(null, trakt_id, null)
+                const [canProceed, _] = await Promise.all([(options as FillOptionsTranslation<TraktType.movie>).callback(trakt_id, translations), (add_callback as FillAddCallbackTranslation<TraktType.movie>)(type, trakt_id, translations)])
                 if (!canProceed) {
                     return { type: "aborted" }
                 }
@@ -282,9 +284,9 @@ export async function processTranslationEntries<T extends TraktType>(type: T, la
 
 }
 
-async function fillTranslationEntries<T extends TraktType>(type: T, language: string, ids: Set<SQLPeeledType<TraktId>>, options: FillOptionsTranslation<T>): Promise<EntryResult> {
+async function fillTranslationEntries<T extends TraktType>(type: T, ids: Set<SQLPeeledType<TraktId>>, options: FillOptionsTranslation<T>): Promise<EntryResult> {
     for (const id of ids) {
-        const result = await processTranslationEntries(type, language, id, options, addTraktTranslateCacheEntryFor)
+        const result = await processTranslationEntries(type, id, options, addTraktTranslateCacheEntryFor)
         if (result.type != "ok") {
             return result
         }
@@ -310,8 +312,8 @@ export type ExtendedMovie = {
 export type AnyShow = Show | ExtendedShow
 
 type AllShowTranslation = {
-    show: ShowTranslationSingle | null
-    episode: EpisodeTranslationSingle | null
+    show: ShowTranslation | null
+    episode: EpisodeTranslation | null
 }
 
 export type TranslatedShow = {
@@ -324,7 +326,7 @@ export type AnyMovie = Movie | ExtendedMovie
 
 export type TranslatedMovie = {
     movie: AnyMovie
-    translation: MovieTranslationSingle | null
+    translation: MovieTranslation | null
 }
 
 
@@ -410,13 +412,13 @@ export async function extendEntries(originalShows: Show[], originalMovies: Movie
 
     // get already cached entries
 
-    const [cachedShowEntries, cachedEpisodeEntries, cachedMovieEntries, cachedShowTranslations, cachedEpisodeTranslations, cachedMovieTranslations]: [Map<number | bigint, ShowSummary>, Map<number | bigint, EpisodeSummary>, Map<number | bigint, MovieSummary>, Map<number | bigint, ShowTranslation>, Map<number | bigint, EpisodeTranslation>, Map<number | bigint, MovieTranslation>] = await Promise.all([
+    const [cachedShowEntries, cachedEpisodeEntries, cachedMovieEntries, cachedShowTranslations, cachedEpisodeTranslations, cachedMovieTranslations]: [Map<number | bigint, ShowSummary>, Map<number | bigint, EpisodeSummary>, Map<number | bigint, MovieSummary>, Map<number | bigint, ShowTranslations>, Map<number | bigint, EpisodeTranslations>, Map<number | bigint, MovieTranslations>] = await Promise.all([
         getCachedEntries<TraktType.show>(TraktType.show, need.entry["show"]),
         getCachedEntries<TraktType.episode>(TraktType.episode, need.entry["episode"]),
         getCachedEntries<TraktType.movie>(TraktType.movie, need.entry["movie"]),
-        getCachedTranslationEntries<TraktType.show>(options.language, TraktType.show, need.translation["show"]),
-        getCachedTranslationEntries<TraktType.episode>(options.language, TraktType.episode, need.translation["episode"]),
-        getCachedTranslationEntries<TraktType.movie>(options.language, TraktType.movie, need.translation["movie"]),
+        getCachedTranslationEntries<TraktType.show>(TraktType.show, need.translation["show"]),
+        getCachedTranslationEntries<TraktType.episode>(TraktType.episode, need.translation["episode"]),
+        getCachedTranslationEntries<TraktType.movie>(TraktType.movie, need.translation["movie"]),
     ])
 
 
@@ -506,19 +508,19 @@ export async function extendEntries(originalShows: Show[], originalMovies: Movie
 
         for (const type of [TraktType.show, TraktType.episode, TraktType.movie]) {
 
-            const callback = <T extends TraktType>(id: TraktId, entry: TranslationFor<T>): boolean => {
+            const callback = <T extends TraktType>(id: TraktId, entry: TranslationsFor<T>): boolean => {
 
                 switch (type) {
                     case TraktType.show: {
-                        cachedShowTranslations.set(sql_peel(id), entry as TranslationFor<TraktType.show>)
+                        cachedShowTranslations.set(sql_peel(id), entry as TranslationsFor<TraktType.show>)
                         break;
                     }
                     case TraktType.episode: {
-                        cachedEpisodeTranslations.set(sql_peel(id), entry as TranslationFor<TraktType.episode>)
+                        cachedEpisodeTranslations.set(sql_peel(id), entry as TranslationsFor<TraktType.episode>)
                         break;
                     }
                     case TraktType.movie: {
-                        cachedMovieTranslations.set(sql_peel(id), entry as TranslationFor<TraktType.movie>)
+                        cachedMovieTranslations.set(sql_peel(id), entry as TranslationsFor<TraktType.movie>)
                         break;
                     }
                     default: {
@@ -538,7 +540,7 @@ export async function extendEntries(originalShows: Show[], originalMovies: Movie
                 callback
             }
 
-            const result = await fillTranslationEntries(type, options.language, need.translation[type], fillOptions)
+            const result = await fillTranslationEntries(type, need.translation[type], fillOptions)
 
             if (!result) {
                 break;
@@ -599,7 +601,7 @@ export async function extendEntries(originalShows: Show[], originalMovies: Movie
                 movieImpl = movie
             }
 
-            const translation: MovieTranslationSingle | null = getTranslationForLanguage(options.language, cachedMovieTranslations.get(sql_peel(movie.movie.ids.trakt)) ?? null)
+            const translation: MovieTranslation | null = getTranslationForLanguage(options.language, cachedMovieTranslations.get(sql_peel(movie.movie.ids.trakt)) ?? null)
 
 
             movies.push({ movie: movieImpl, translation })

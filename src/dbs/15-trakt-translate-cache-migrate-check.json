@@ -1,0 +1,7 @@
+{
+    "when": "exists_column",
+    "column": "language",
+    "type": "trakt_translate_cache",
+    "schema": "public",
+    "invert": true
+}
