@@ -342,7 +342,7 @@ export async function addTraktTranslateCache(trakt_id: SQLTypeFor<TraktTranslate
 
     const sql = getDb();
 
-    const data = await sql`INSERT INTO ${sql.unsafe(TRAKT_TRANSLATE_CACHE_TABLE)} (trakt_id, language)
+    const data = await sql`INSERT INTO ${sql.unsafe(TRAKT_TRANSLATE_CACHE_TABLE)} (trakt_id)
 VALUES
     (${trakt_id})
 RETURNING *;`;
