@@ -58,7 +58,7 @@ function createShowEvent(calendar: ICalCalendar, data: ShowData, showCategory: I
 
   event.x("X-TRAKT-ID", data.trakt_id.toString() ?? "<NONE>")
   event.x("X-TRAKT-TYPE", "show")
-  event.x("X-LANGUAGE", language.toUpperCase())
+  event.x("X-LANGUAGE", data.translated.episode && data.translated.show ? data.translated.show : data.translated.episode || data.translated.show ? (`Partial: ${data.translated.episode ?? data.translated.show}`) : "<ORIGINAL>")
 }
 
 interface MovieData {
@@ -66,8 +66,10 @@ interface MovieData {
   movie: {
     title: string
   },
-  trakt_id: SQLPeeledType<TraktId>
+  trakt_id: SQLPeeledType<TraktId>,
+  translated: string | null,
 }
+
 
 function createMovieEvent(calendar: ICalCalendar, data: MovieData, movieCategory: ICalCategory, language: string): void {
   const event = calendar.createEvent({
@@ -86,7 +88,7 @@ function createMovieEvent(calendar: ICalCalendar, data: MovieData, movieCategory
 
   event.x("X-TRAKT-ID", data.trakt_id.toString() ?? "<NONE>")
   event.x("X-TRAKT-TYPE", "movie")
-  event.x("X-LANGUAGE", language.toUpperCase())
+  event.x("X-LANGUAGE", data.translated ?? "<ORIGINAL>")
 }
 
 
@@ -262,6 +264,7 @@ export function generateCalendar(shows: TranslatedShow[], movies: TranslatedMovi
       createMovieEvent(calendar, {
         start: dayjs(movie.original.released).toDate(),
         movie: { title: translate("title", movie.original.movie, translation), },
+        translated: hasTranslation("title", movie.original.movie, translation) ? language : null,
         trakt_id
       }, movieCategory, language)
 
@@ -274,6 +277,7 @@ export function generateCalendar(shows: TranslatedShow[], movies: TranslatedMovi
       createMovieEvent(calendar, {
         start: dayjs(movie.released).toDate(),
         movie: { title: translate("title", movie.movie, translation), },
+        translated: hasTranslation("title", movie.movie, translation) ? language : null,
         trakt_id
       }, movieCategory, language)
 
