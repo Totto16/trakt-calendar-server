@@ -4,6 +4,7 @@ import dayjs from "dayjs"
 import { isExtendedShow, isExtendedMovie, type TranslatedShow, type TranslatedMovie } from "./cache"
 import { to_bigint, type TraktId } from "../services/trakt"
 import type { User } from "./db"
+import { packageInfo } from "../package"
 
 const COLOR_OLD = "#9e49c3"
 // const COLOR_NEW = "#5135a4"
@@ -170,7 +171,7 @@ export function generateCalendar(shows: TranslatedShow[], movies: TranslatedMovi
     timezone: "UTC",
     color: COLOR_OLD,
     description: translate("description", DEFAULT_TRANSLATION, translation),
-    prodId: `//${process.env.HOSTNAME}//trakt-calendar-server//${language.toUpperCase()}`,
+    prodId: `//${process.env.HOSTNAME}//${packageInfo.author}//${packageInfo.name}//${packageInfo.version}//${language.toUpperCase()}`,
     source: "https://trakt.tv/",
   })
 
