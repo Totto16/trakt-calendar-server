@@ -1,0 +1,114 @@
+generator client {
+    provider = "prisma-client"
+    output   = "../src/generated/prisma"
+}
+
+datasource db {
+    provider = "postgresql"
+    schemas  = ["public"]
+}
+
+// CREATE TABLE IF NOT EXISTS public.users (
+//     user_id SERIAL PRIMARY KEY NOT NULL,
+//     secret VARCHAR(255) NOT NULL,
+//     access_token TEXT NOT NULL,
+//     expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+//     refresh_token TEXT NOT NULL,
+//     trakt_uuid TEXT UNIQUE NOT NULL
+// );
+model User {
+    user_id       Int      @id @default(autoincrement())
+    secret        String   @db.VarChar(255)
+    access_token  String   @db.Text
+    expires_at    DateTime @db.Timestamptz(6)
+    refresh_token String   @db.Text
+    trakt_uuid    String   @unique @db.Text
+
+    @@map("users")
+    @@schema("public")
+}
+
+// CREATE TABLE IF NOT EXISTS public.auth_state (
+//     state UUID PRIMARY KEY NOT NULL DEFAULT gen_random_uuid(),
+//     code_verifier TEXT NOT NULL,
+//     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now()
+// );
+model AuthState {
+    state         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+    code_verifier String   @db.Text
+    created_at    DateTime @default(now()) @db.Timestamptz(6)
+
+    @@map("auth_state")
+    @@schema("public")
+}
+
+// CREATE TYPE public.trakt_type AS ENUM (
+//     'show',
+//     'episode',
+//     'movie'
+// );
+enum TraktType {
+    show
+    episode
+    movie
+
+    @@map("trakt_type")
+    @@schema("public")
+}
+
+// CREATE TABLE IF NOT EXISTS public.trakt_cache (
+//     trakt_id BIGINT PRIMARY KEY NOT NULL,
+//     type public.trakt_type NOT NULL,
+//     cache_id UUID NOT NULL UNIQUE DEFAULT gen_random_uuid(),
+//     last_updated TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+//     needs_update BOOLEAN NOT NULL DEFAULT FALSE
+// );
+model TraktCache {
+    trakt_id              BigInt               @id
+    type                  TraktType
+    cache_id              String               @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+    last_updated          DateTime             @default(now()) @db.Timestamptz(6)
+    needs_update          Boolean              @default(false)
+    trakt_translate_cache TraktTranslateCache?
+
+    @@map("trakt_cache")
+    @@schema("public")
+}
+
+// CREATE TABLE IF NOT EXISTS public.trakt_episode_map (
+//     trakt_id BIGINT PRIMARY KEY NOT NULL,
+//     show_id BIGINT NOT NULL,
+//     season INT NOT NULL,
+//     episode INT NOT NULL
+// );
+model TraktEpisodeMap {
+    trakt_id BigInt @id
+    show_id  BigInt
+    season   Int
+    episode  Int
+
+    @@map("trakt_episode_map")
+    @@schema("public")
+}
+
+// CREATE TABLE IF NOT EXISTS public.trakt_translate_cache (
+//     trakt_id BIGINT PRIMARY KEY NOT NULL,
+
+//     cache_id UUID NOT NULL UNIQUE DEFAULT gen_random_uuid(),
+//     last_updated TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+//     needs_update BOOLEAN NOT NULL DEFAULT FALSE,
+
+//     FOREIGN KEY (trakt_id)
+//         REFERENCES public.trakt_cache(trakt_id)
+//         ON DELETE CASCADE
+// );
+model TraktTranslateCache {
+    trakt_id     BigInt     @id
+    cache_id     String     @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+    last_updated DateTime   @default(now()) @db.Timestamptz(6)
+    needs_update Boolean    @default(false)
+    trakt_cache  TraktCache @relation(fields: [trakt_id], references: [trakt_id], onDelete: Cascade, onUpdate: NoAction)
+
+    @@map("trakt_translate_cache")
+    @@schema("public")
+}

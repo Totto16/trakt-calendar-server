@@ -1,6 +1,0 @@
-{
-    "when": "exists_column",
-    "column": "needs_update",
-    "type": "trakt_cache",
-    "schema": "public"
-}

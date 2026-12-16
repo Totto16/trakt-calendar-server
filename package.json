@@ -23,6 +23,7 @@
     "eslint": "^10.17.0",
     "globals": "^17.15.0",
     "jiti": "^2.7.0",
+    "prisma": "^7.10.1",
     "ts-node": "^10.9.2",
     "type-testing": "^0.2.0",
     "typescript": "^6.0.3",
@@ -49,6 +50,8 @@
     }
   },
   "allowScripts": {
-    "esbuild": true
+    "esbuild": true,
+    "@prisma/engines@7.10.1": true,
+    "prisma@7.10.1": true
   }
 }
