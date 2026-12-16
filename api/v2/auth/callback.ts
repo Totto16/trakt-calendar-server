@@ -24,6 +24,9 @@ function getUserSecret(): string {
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<VercelResponse> {
+
+  let auth_state: AuthState | null = null
+
   try {
 
     if (!process.env.HOSTNAME) {
@@ -43,10 +46,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     initializeGlobals()
 
 
-    const auth_state: AuthState | null = await prisma.authState.findUnique({ where: { state } })
+    auth_state = await prisma.authState.findUnique({ where: { state } })
     if (auth_state == null) {
       return res.status(401).send("Invalid state, this means this url was called twice, as the state is not valid anymore")
     }
+
 
     //NOTE: this works, even if this url is not really needed at this point in time, just use the same as in start 
     const redirect_url = `https://${process.env.HOSTNAME}/api/v2/auth/callback`
@@ -67,7 +71,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       }
     })
 
-    await prisma.authState.delete({ where: { state: auth_state.state } })
 
     const ical_url = `https://${process.env.HOSTNAME}/api/v2/ical?user_id=${user.user_id}&secret=${user.secret}`
 
@@ -96,6 +99,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       }
     }
     return res.status(500).send('Internal Server Error')
+  } finally {
+    if (auth_state !== null) {
+      await prisma.authState.delete({ where: { state: auth_state.state } })
+    }
   }
 }
 
