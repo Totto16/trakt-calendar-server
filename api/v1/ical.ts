@@ -1,7 +1,8 @@
 // api/ical.ts
 import type { VercelRequest, VercelResponse } from '@vercel/node'
-import { fetchTraktCalendar, type Movie, type Show } from '../../src/services/trakt'
+import { fetchMyTraktCalendar, type Movie, type Show } from '../../src/services/trakt'
 import { generateCalendar } from '../../src/utils/ical'
+import { initializeGlobals } from '../../src/utils/globals'
 
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<VercelResponse> {
     try {
@@ -16,9 +17,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
             return res.status(400).send('Invalid days parameter')
         }
 
+        initializeGlobals()
+
         const [shows, movies] = await Promise.all<[Promise<Show[]>, Promise<Movie[]>]>([
-            fetchTraktCalendar<"shows">(token, 'shows', numDays),
-            fetchTraktCalendar<"movies">(token, 'movies', numDays),
+            fetchMyTraktCalendar<"shows">(token, 'shows', numDays),
+            fetchMyTraktCalendar<"movies">(token, 'movies', numDays),
         ])
 
         const ics = generateCalendar(shows, movies, null)

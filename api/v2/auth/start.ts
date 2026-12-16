@@ -3,6 +3,7 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { createCodeVerifier, getCodeChallenge, getConnectUserUrl } from "../../../src/services/trakt";
 import { addAuthState } from "../../../src/utils/db";
 import { sql_peel, sql_text } from "../../../src/utils/sql";
+import { initializeGlobals } from "../../../src/utils/globals";
 
 
 
@@ -13,6 +14,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     if (!process.env.HOSTNAME) {
       throw new Error("Missing HOSTNAME")
     }
+
+    initializeGlobals()
 
     const code_verifier = createCodeVerifier()
     const code_challenge = await getCodeChallenge(code_verifier)

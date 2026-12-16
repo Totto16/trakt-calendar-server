@@ -7,6 +7,7 @@ import { refreshDataForUser } from '../../src/utils/fetch';
 import { isValidLanguage } from '../../src/services/trakt';
 import { sql_serial, sql_varchar } from '../../src/utils/sql';
 import { extendEntries } from '../../src/utils/cache';
+import { initializeGlobals } from '../../src/utils/globals';
 
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<VercelResponse> {
 
@@ -37,6 +38,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     if (Number.isNaN(idNum) || idNum <= 0) {
       return res.status(400).send('Invalid id parameter')
     }
+
+    initializeGlobals()
 
     const user = await getUser(sql_serial(idNum), sql_varchar<255>(secret, 255))
 

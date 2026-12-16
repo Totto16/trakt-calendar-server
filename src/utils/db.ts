@@ -102,7 +102,7 @@ export async function updateUser(user: User, info: UserInfo): Promise<User> {
 SET access_token = ${info.access_token},
     refresh_token = ${info.refresh_token},
     expires_at = ${info.expires_at}
-WHERE   user_id = ${user.user_id}
+WHERE user_id = ${user.user_id}
 RETURNING *;`;
 
     if (data.length != 1) {
@@ -275,8 +275,8 @@ export async function updateTraktCacheSetNeedsUpdate(trakt_id: SQLTypeFor<TraktC
     const sql = getDb();
 
     const data = await sql`UPDATE ${sql.unsafe(TRAKT_CACHE_TABLE)}
-SET needs_update = ${needs_update},
-WHERE   trakt_id = ${trakt_id}
+SET needs_update = ${needs_update}
+WHERE trakt_id = ${trakt_id}
 RETURNING *;`;
 
     if (data.length != 1) {
@@ -285,6 +285,24 @@ RETURNING *;`;
 
     return data[0] as TraktCache
 }
+
+export async function updateTraktCacheSetAsUpdated(trakt_id: SQLTypeFor<TraktCache["trakt_id"]>): Promise<TraktCache> {
+
+    const sql = getDb();
+
+    const data = await sql`UPDATE ${sql.unsafe(TRAKT_CACHE_TABLE)}
+SET needs_update = ${false},
+    last_updated = NOW()
+WHERE trakt_id = ${trakt_id}
+RETURNING *;`;
+
+    if (data.length != 1) {
+        throw new Error("Error updating trakt_cache")
+    }
+
+    return data[0] as TraktCache
+}
+
 
 export async function getAllTraktCaches(): Promise<TraktCache[]> {
 

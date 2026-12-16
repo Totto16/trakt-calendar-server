@@ -55,7 +55,7 @@ type EpisodeData = {
     episode: number
 }
 
-type FillOptions<T extends TraktType> = T extends TraktType.episode ? FillOptionsRaw<T> & { map: Map<SQLPeeledType<TraktId>, EpisodeData> }
+export type FillOptions<T extends TraktType> = T extends TraktType.episode ? FillOptionsRaw<T> & { map: Map<SQLPeeledType<TraktId>, EpisodeData> }
     : FillOptionsRaw<T>
 
 function isRateLimitError(err: unknown): err is AxiosError {
@@ -101,13 +101,12 @@ type EntryResultRateLimited = {
 
 type EntryResult = EntryResultOk | EntryResultErr | EntryResultRateLimited | EntryResultAborted
 
-export async function processEntries<T extends TraktType>(user: User, type: T, id: SQLPeeledType<TraktId>, options: FillOptions<T>): Promise<EntryResult> {
+export async function processEntries<T extends TraktType>(type: T, id: SQLPeeledType<TraktId>, options: FillOptions<T>): Promise<EntryResult> {
     try {
         switch (type) {
             case TraktType.show: {
-                const token = await getCurrentToken(user, false)
                 const trakt_id = to_trakt_id(id)
-                const summary = await getSummaryShow(token, trakt_id)
+                const summary = await getSummaryShow(null, trakt_id)
                 const [canProceed, _] = await Promise.all([(options as FillOptions<TraktType.show>).callback(trakt_id, summary), addTraktCacheEntryFor<TraktType.show>(type, trakt_id, summary)])
                 if (!canProceed) {
                     return { type: "aborted" }
@@ -116,8 +115,6 @@ export async function processEntries<T extends TraktType>(user: User, type: T, i
                 return { "type": "ok" };
             }
             case TraktType.episode: {
-
-                const token = await getCurrentToken(user, false)
                 const trakt_id = to_trakt_id(id)
 
                 const entry = (options as FillOptions<TraktType.episode>).map.get(id)
@@ -126,7 +123,7 @@ export async function processEntries<T extends TraktType>(user: User, type: T, i
                     throw new Error("Invalid get of episode")
                 }
 
-                const summary = await getSummaryEpisode(token, entry.show_id, entry.season, entry.episode)
+                const summary = await getSummaryEpisode(null, entry.show_id, entry.season, entry.episode)
                 const [canProceed, _] = await Promise.all([(options as FillOptions<TraktType.episode>).callback(trakt_id, summary), addTraktCacheEntryFor<TraktType.episode>(type, trakt_id, summary)])
                 if (!canProceed) {
                     return { type: "aborted" }
@@ -135,10 +132,8 @@ export async function processEntries<T extends TraktType>(user: User, type: T, i
                 return { "type": "ok" };
             }
             case TraktType.movie: {
-
-                const token = await getCurrentToken(user, false)
                 const trakt_id = to_trakt_id(id)
-                const summary = await getSummaryMovie(token, trakt_id)
+                const summary = await getSummaryMovie(null, trakt_id)
                 const [canProceed, _] = await Promise.all([(options as FillOptions<TraktType.movie>).callback(trakt_id, summary), addTraktCacheEntryFor<TraktType.movie>(type, trakt_id, summary)])
                 if (!canProceed) {
                     return { type: "aborted" }
@@ -164,9 +159,9 @@ export async function processEntries<T extends TraktType>(user: User, type: T, i
 
 }
 
-async function fillEntries<T extends TraktType>(user: User, type: T, ids: Set<SQLPeeledType<TraktId>>, options: FillOptions<T>): Promise<EntryResult> {
+async function fillEntries<T extends TraktType>(type: T, ids: Set<SQLPeeledType<TraktId>>, options: FillOptions<T>): Promise<EntryResult> {
     for (const id of ids) {
-        const result = await processEntries(user, type, id, options)
+        const result = await processEntries(type, id, options)
         if (result.type != "ok") {
             return result
         }
@@ -204,7 +199,6 @@ export function isExtendedMovie(movie: AnyMovie): movie is ExtendedMovie {
 export type ExtendOptions = {
     runtime: TimeRange
     start: Date
-    user: User
 }
 
 export async function extendEntries(originalShows: Show[], originalMovies: Movie[], options: ExtendOptions): Promise<[AnyShow[], AnyMovie[]]> {
@@ -304,7 +298,7 @@ export async function extendEntries(originalShows: Show[], originalMovies: Movie
                 callback
             }
 
-            const result = await fillEntries(options.user, type, need[type], fillOptions)
+            const result = await fillEntries(type, need[type], fillOptions)
 
             if (!result) {
                 break;

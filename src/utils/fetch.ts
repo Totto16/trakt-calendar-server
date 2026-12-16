@@ -1,4 +1,4 @@
-import { fetchTraktCalendar, refreshAccessToken, type Movie, type Show } from "../services/trakt";
+import { fetchMyTraktCalendar, refreshAccessToken, type Movie, type Show } from "../services/trakt";
 import { updateUser, type User } from "./db";
 import { addNewEntries, type UpdateStats } from "./blob";
 import { fixDate } from "./date";
@@ -39,8 +39,8 @@ export async function refreshDataForUser(user: User, days: number, force_token_r
     const token = await getCurrentToken(user, force_token_refresh)
 
     const entries: [Show[], Movie[]] = await Promise.all([
-        fetchTraktCalendar(token, 'shows', days),
-        fetchTraktCalendar(token, 'movies', days),
+        fetchMyTraktCalendar(token, 'shows', days),
+        fetchMyTraktCalendar(token, 'movies', days),
     ])
 
     const [shows, movies] = await addNewEntries(user, entries)

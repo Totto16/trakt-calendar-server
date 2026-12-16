@@ -6,6 +6,7 @@ import { fixDate } from "../../../src/utils/date";
 import { NeonDbError } from "@neondatabase/serverless";
 import { AxiosError } from "axios";
 import { sql_cast_var_char, sql_peel, sql_text, sql_timestampZ, sql_uuid, sql_varchar, type SQLVarChar } from "../../../src/utils/sql";
+import { initializeGlobals } from "../../../src/utils/globals";
 
 function getUserSecret(): SQLVarChar<255> {
 
@@ -37,6 +38,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     if (!state || typeof state !== 'string') {
       return res.status(400).send('Missing or invalid state')
     }
+
+    initializeGlobals()
 
 
     const auth_state = await getAuthState(sql_uuid(state))
