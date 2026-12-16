@@ -39,10 +39,10 @@ export type UpdateStats = {
 
 async function markAsChangedCache(id: TraktId): Promise<void> {
 
-    await Promise.all([updateTraktCacheSetNeedsUpdate(id, sql_boolean(true)),
+    await Promise.all([
+        updateTraktCacheSetNeedsUpdate(id, sql_boolean(true)),
         //TODO 
         //  updateTraktTranslateCacheSetNeedsUpdate(id, sql_boolean(true))
-
     ])
 
 }
