@@ -75,17 +75,13 @@ async function moveFiles(state: State, sub_path: string | null): Promise<void> {
 
 
 async function main(): Promise<void> {
-
     const rootDir = path.join(__dirname, "..");
-
-    console.error(rootDir)
 
     const replaceState = await getReplaceState(rootDir)
 
     const state: State = { rootDir, replaceState }
 
     await Promise.all([moveFiles(state, "static"), moveFiles(state, "static/v1"), moveFiles(state, "static/v2")])
-
 }
 
 

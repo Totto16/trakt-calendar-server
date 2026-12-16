@@ -113,14 +113,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     return res.status(200).send(`Your Trakt Calendar URL is: ${ical_url}`)
 
   } catch (err: unknown) {
-    console.error(err)
-    try {
-      res.setHeader('X-ERROR', JSON.stringify(err))
-    } catch (_err) {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      res.setHeader('X-ERROR', `${err as any}`)
-    }
-
     if (err instanceof NeonDbError) {
       if (err.code == "23505") {
         const iCal_url = await getExistingUserICalUrl(trakt_user);
@@ -146,6 +138,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
         return res.status(400).send('An API request to trakt failed, this means this url was called twice, as the code is not valid anymore!')
       }
     }
+
+    console.error(err)
+    try {
+      res.setHeader('X-ERROR', JSON.stringify(err))
+    } catch (_err) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      res.setHeader('X-ERROR', `${err as any}`)
+    }
+
     return res.status(500).send('Internal Server Error')
   } finally {
     if (auth_state !== null) {
