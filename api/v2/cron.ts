@@ -158,8 +158,8 @@ async function refreshTraktTranslateCache(): Promise<RefreshCacheEntry> {
 }
 
 type RefreshCache = {
-  cache: RefreshCacheEntry
-  translate_cache: RefreshCacheEntry
+  entry: RefreshCacheEntry
+  translate: RefreshCacheEntry
 }
 
 
@@ -170,11 +170,11 @@ type RefreshOptions = {
 
 async function refreshCache(options: RefreshOptions): Promise<RefreshCache> {
 
-  const [cache, translate_cache] = await Promise.all([refreshTraktCache(options), refreshTraktTranslateCache()])
+  const [entry, translate] = await Promise.all([refreshTraktCache(options), refreshTraktTranslateCache()])
 
   return {
-    cache,
-    translate_cache
+    entry,
+    translate
   }
 }
 
