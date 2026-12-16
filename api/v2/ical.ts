@@ -64,7 +64,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
 
     const [shows, movies] = await extendEntries(originalShows, originalMovies, { start: startTime, runtime: { range: "sec", amount: maxDuration } })
 
-    const ics = generateCalendar(shows, movies, { language, user })
+    const ics = generateCalendar(shows, movies, { language: lang, user })
 
     res.setHeader('Content-Type', 'text/calendar; charset=utf-8')
     res.setHeader('Cache-Control', 'public, max-age=3600')
