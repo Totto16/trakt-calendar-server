@@ -11,6 +11,18 @@ const TRAKT_AUTH_API = 'https://auth.trakt.tv'
 export type TraktId = TraktCache["trakt_id"]
 
 
+export type TraktIdRaw = bigint | number
+
+
+export function to_bigint(value: TraktIdRaw): TraktId {
+  if (typeof value == "bigint") {
+    return value
+  }
+  return BigInt(value.toString())
+
+}
+
+
 interface TraktIds {
   "imdb"?: string | null,
   "plex"?: {
@@ -20,7 +32,7 @@ interface TraktIds {
   "slug"?: string,
   "tmdb": number | null,
   "tvdb": number | null,
-  "trakt": TraktId,
+  "trakt": TraktIdRaw,
 }
 
 interface ShowV0 {

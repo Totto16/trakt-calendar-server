@@ -1,5 +1,5 @@
 import { AxiosError } from "axios"
-import { getEpisodeTranslations, getMovieTranslations, getShowTranslations, getSummaryEpisode, getSummaryMovie, getSummaryShow, type EpisodeSummary, type EpisodeTranslation, type EpisodeTranslations, type Movie, type MovieSummary, type MovieTranslation, type MovieTranslations, type Show, type ShowSummary, type ShowTranslation, type ShowTranslations, type TraktId } from "../services/trakt"
+import { getEpisodeTranslations, getMovieTranslations, getShowTranslations, getSummaryEpisode, getSummaryMovie, getSummaryShow, to_bigint, type EpisodeSummary, type EpisodeTranslation, type EpisodeTranslations, type Movie, type MovieSummary, type MovieTranslation, type MovieTranslations, type Show, type ShowSummary, type ShowTranslation, type ShowTranslations, type TraktId } from "../services/trakt"
 import { getTraktCacheEntryFor, getTraktTranslateCacheEntryFor, setTraktCacheEntryFor, setTraktTranslateCacheEntryFor, type SummaryFor, type TranslationsFor } from "./blob"
 import { addToDateFrac, type TimeRange } from "./date"
 import { prisma, type TraktCache, type TraktEpisodeMap, type TraktTranslateCache, TraktType } from "./db"
@@ -406,22 +406,27 @@ export async function extendEntries(originalShows: Show[], originalMovies: Movie
     { // setup needed ids
 
         for (const show of originalShows) {
-            need.entry["show"].add(show.show.ids.trakt)
-            need.translation["show"].add(show.show.ids.trakt)
+            const show_id = to_bigint(show.show.ids.trakt)
+            const episode_id = to_bigint(show.episode.ids.trakt)
 
-            need.entry["episode"].add(show.episode.ids.trakt)
-            need.translation["episode"].add(show.episode.ids.trakt)
+            need.entry["show"].add(show_id)
+            need.translation["show"].add(show_id)
 
-            episodesMap.set(show.episode.ids.trakt, {
-                show_id: show.show.ids.trakt,
+            need.entry["episode"].add(episode_id)
+            need.translation["episode"].add(episode_id)
+
+            episodesMap.set(episode_id, {
+                show_id: show_id,
                 season: show.episode.season,
                 episode: show.episode.number,
             })
         }
 
         for (const movie of originalMovies) {
-            need.entry["movie"].add(movie.movie.ids.trakt)
-            need.translation["movie"].add(movie.movie.ids.trakt)
+            const movie_id = to_bigint(movie.movie.ids.trakt)
+
+            need.entry["movie"].add(movie_id)
+            need.translation["movie"].add(movie_id)
         }
     }
 
@@ -574,9 +579,11 @@ export async function extendEntries(originalShows: Show[], originalMovies: Movie
 
     {// setup the final lists
         for (const show of originalShows) {
+            const show_id = to_bigint(show.show.ids.trakt)
+            const episode_id = to_bigint(show.episode.ids.trakt)
 
-            const showEntry = cachedShowEntries.get(show.show.ids.trakt)
-            const episodeEntry = cachedEpisodeEntries.get(show.episode.ids.trakt)
+            const showEntry = cachedShowEntries.get(show_id)
+            const episodeEntry = cachedEpisodeEntries.get(episode_id)
 
             let showImpl: AnyShow
 
@@ -593,8 +600,8 @@ export async function extendEntries(originalShows: Show[], originalMovies: Movie
                 showImpl = show
             }
 
-            const showTranslationEntry = getTranslationForLanguage(options.language, cachedShowTranslations.get(show.show.ids.trakt) ?? null)
-            const episodeTranslationEntry = getTranslationForLanguage(options.language, cachedEpisodeTranslations.get(show.episode.ids.trakt) ?? null)
+            const showTranslationEntry = getTranslationForLanguage(options.language, cachedShowTranslations.get(show_id) ?? null)
+            const episodeTranslationEntry = getTranslationForLanguage(options.language, cachedEpisodeTranslations.get(episode_id) ?? null)
             const translations: AllShowTranslation | null = { episode: episodeTranslationEntry, show: showTranslationEntry }
 
             shows.push({ show: showImpl, translations })
@@ -603,7 +610,9 @@ export async function extendEntries(originalShows: Show[], originalMovies: Movie
         }
 
         for (const movie of originalMovies) {
-            const movieEntry = cachedMovieEntries.get(movie.movie.ids.trakt)
+            const movie_id = to_bigint(movie.movie.ids.trakt)
+
+            const movieEntry = cachedMovieEntries.get(movie_id)
 
             let movieImpl: AnyMovie
 
@@ -619,7 +628,7 @@ export async function extendEntries(originalShows: Show[], originalMovies: Movie
                 movieImpl = movie
             }
 
-            const translation: MovieTranslation | null = getTranslationForLanguage(options.language, cachedMovieTranslations.get(movie.movie.ids.trakt) ?? null)
+            const translation: MovieTranslation | null = getTranslationForLanguage(options.language, cachedMovieTranslations.get(movie_id) ?? null)
 
 
             movies.push({ movie: movieImpl, translation })

@@ -1,7 +1,7 @@
 // src/utils/dbs/blob.ts
 
 import { get, put } from "@vercel/blob";
-import type { EpisodeSummary, EpisodeTranslations, Movie, MovieSummary, MovieTranslations, Show, ShowSummary, ShowTranslations, TraktId } from "../services/trakt";
+import { to_bigint, type EpisodeSummary, type EpisodeTranslations, type Movie, type MovieSummary, type MovieTranslations, type Show, type ShowSummary, type ShowTranslations, type TraktId, type TraktIdRaw } from "../services/trakt";
 import { prisma, type TraktType, type User } from "./db";
 
 
@@ -46,7 +46,7 @@ async function markAsChangedCache(trakt_id: TraktId): Promise<void> {
 
 }
 
-async function updateArrayBlob<T>(pathname: string, array: T[], idFn: (entry: T) => TraktId | null | undefined): Promise<UpdateStats> {
+async function updateArrayBlob<T>(pathname: string, array: T[], idFn: (entry: T) => TraktIdRaw | null | undefined): Promise<UpdateStats> {
     const previous = await getJSONBlobOr<T[]>(pathname, [])
 
     const newData: T[] = []
@@ -62,10 +62,12 @@ async function updateArrayBlob<T>(pathname: string, array: T[], idFn: (entry: T)
 
     //NOTE: use newer ones first, so that updates to the data get used first, and than the old data gets added
     for (const [data, prev] of [...array.map(a => [a, false]), ...previous.map(b => [b, true])] as ([T, boolean])[]) {
-        const id = idFn(data)
-        if (id === null || id === undefined) {
+        const id_raw = idFn(data)
+        if (id_raw === null || id_raw === undefined) {
             continue;
         }
+
+        const id = to_bigint(id_raw)
 
         if (!ids.has(id)) {
             newData.push(data)
@@ -104,11 +106,11 @@ export async function getAllEntries(user: User): Promise<[Show[], Movie[]]> {
 }
 
 
-function getMovieId(movie: Movie): TraktId | null | undefined {
+function getMovieId(movie: Movie): TraktIdRaw | null | undefined {
     return movie.movie.ids.trakt
 }
 
-function getShowId(show: Show): TraktId | null | undefined {
+function getShowId(show: Show): TraktIdRaw | null | undefined {
     return show.episode.ids.trakt
 }
 

@@ -2,7 +2,7 @@
 import ical, { ICalCategory, ICalEventClass, type ICalCalendar } from "ical-generator"
 import dayjs from "dayjs"
 import { isExtendedShow, isExtendedMovie, type TranslatedShow, type TranslatedMovie } from "./cache"
-import type { TraktId } from "../services/trakt"
+import { to_bigint, type TraktId } from "../services/trakt"
 import type { User } from "./db"
 
 const COLOR_OLD = "#9e49c3"
@@ -194,7 +194,7 @@ export function generateCalendar(shows: TranslatedShow[], movies: TranslatedMovi
   for (const { show, translations } of shows) {
     if (isExtendedShow(show)) {
 
-      const trakt_id = show.original.episode.ids.trakt
+      const trakt_id = to_bigint(show.original.episode.ids.trakt)
 
       let images: string[] | null = null
       if (show.episode.images?.screenshot) {
@@ -230,7 +230,7 @@ export function generateCalendar(shows: TranslatedShow[], movies: TranslatedMovi
     } else {
       if (!show.first_aired || !show.episode) continue
 
-      const trakt_id = show.episode.ids.trakt
+      const trakt_id = to_bigint(show.episode.ids.trakt)
 
       createShowEvent(calendar, {
         start: dayjs(show.first_aired).toDate(),
@@ -262,7 +262,7 @@ export function generateCalendar(shows: TranslatedShow[], movies: TranslatedMovi
   for (const { movie, translation } of movies) {
     if (isExtendedMovie(movie)) {
 
-      const trakt_id = movie.original.movie.ids.trakt
+      const trakt_id = to_bigint(movie.original.movie.ids.trakt)
 
       //TODO: add more info
       createMovieEvent(calendar, {
@@ -276,7 +276,7 @@ export function generateCalendar(shows: TranslatedShow[], movies: TranslatedMovi
 
       if (!movie.released) continue
 
-      const trakt_id = movie.movie.ids.trakt
+      const trakt_id = to_bigint(movie.movie.ids.trakt)
 
       createMovieEvent(calendar, {
         start: dayjs(movie.released).toDate(),
