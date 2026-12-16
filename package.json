@@ -7,11 +7,11 @@
     "dev:server": "vercel dev",
     "build:db": "npx prisma generate",
     "push:db": "npx prisma db push",
-    "build:compile": "tsc",
+    "build:compile": "tsc -p tsconfig.dev.json",
     "build:static": "node dist/src/cli/static.js",
     "build": "npm run build:compile && npm run build:db && npm run push:db && npm run build:static",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc -p tsconfig.dev.json --noEmit"
   },
   "keywords": [],
   "author": "",

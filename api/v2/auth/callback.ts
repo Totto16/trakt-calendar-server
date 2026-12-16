@@ -1,25 +1,32 @@
 // api/user.ts
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { addUser, deleteState, getAuthState } from "../../../src/utils/db";
 import { getTokenFromCode, getTraktUserInfo } from "../../../src/services/trakt";
 import { fixDate } from "../../../src/utils/date";
 import { NeonDbError } from "@neondatabase/serverless";
 import { AxiosError } from "axios";
-import { sql_cast_var_char, sql_peel, sql_text, sql_timestampZ, sql_uuid, sql_varchar, type SQLVarChar } from "../../../src/utils/sql";
 import { initializeGlobals } from "../../../src/utils/globals";
+import { prisma, type AuthState, type User } from "../../../src/utils/db";
 
-function getUserSecret(): SQLVarChar<255> {
+// we use Varchar 255,note this is done manually
+const MAX_SECRET_VARCHAR_LENGTH = 255
 
-  function generateRandomString<T extends number>(length: T): SQLVarChar<T> {
+function getUserSecret(): string {
+
+  function generateRandomString<T extends number>(length: T): string {
     const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
     const randomValues = crypto.getRandomValues(new Uint8Array(length));
 
-    return sql_varchar<T>(Array.from(randomValues, value => chars[value % chars.length]).join(""), length);
+    return Array.from(randomValues, value => chars[value % chars.length]).join("");
   }
 
   const secret = generateRandomString(16);
 
-  return sql_cast_var_char(secret)
+
+  if (secret.length > MAX_SECRET_VARCHAR_LENGTH) {
+    throw new Error(`Invalid SQL VarChar creation: expected length to be at maximum ${MAX_SECRET_VARCHAR_LENGTH} but got ${secret.length}`)
+  }
+
+  return secret
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<VercelResponse> {
@@ -42,7 +49,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     initializeGlobals()
 
 
-    const auth_state = await getAuthState(sql_uuid(state))
+    const auth_state: AuthState | null = await prisma.authState.findUnique({ where: { state } })
     if (auth_state == null) {
       return res.status(401).send("Invalid state, this means this url was called twice, as the state is not valid anymore")
     }
@@ -50,7 +57,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     //NOTE: this works, even if this url is not really needed at this point in time, just use the same as in start 
     const redirect_url = `https://${process.env.HOSTNAME}/api/v2/auth/callback`
 
-    const result = await getTokenFromCode(code, { verifier: sql_peel(auth_state.code_verifier) }, redirect_url)
+    const result = await getTokenFromCode(code, { verifier: auth_state.code_verifier }, redirect_url)
 
     const expires_at = new Date(fixDate(result.expires_at))
 
@@ -58,11 +65,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
 
     const trakt_user = await getTraktUserInfo(result.access_token)
 
-    const user = await addUser(user_secret, { access_token: sql_text(result.access_token), refresh_token: sql_text(result.refresh_token), expires_at: sql_timestampZ(expires_at) }, sql_text(trakt_user.user.ids.uuid))
+    const user: User = await prisma.user.create({
+      data: {
+        secret: user_secret,
+        access_token: result.access_token, refresh_token: result.refresh_token, expires_at: expires_at
+        , trakt_uuid: trakt_user.user.ids.uuid
+      }
+    })
 
-    await deleteState(auth_state)
+    await prisma.authState.delete({ where: { state: auth_state.state } })
 
-    const ical_url = `https://${process.env.HOSTNAME}/api/v2/ical?user_id=${sql_peel(user.user_id)}&secret=${sql_peel(user.secret)}`
+    const ical_url = `https://${process.env.HOSTNAME}/api/v2/ical?user_id=${user.user_id}&secret=${user.secret}`
 
     return res.status(200).send(`Your Trakt Calendar URL is: ${ical_url}`)
 

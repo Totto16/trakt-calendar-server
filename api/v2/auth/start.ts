@@ -1,9 +1,8 @@
 // api/user.ts
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { createCodeVerifier, getCodeChallenge, getConnectUserUrl } from "../../../src/services/trakt";
-import { addAuthState } from "../../../src/utils/db";
-import { sql_peel, sql_text } from "../../../src/utils/sql";
 import { initializeGlobals } from "../../../src/utils/globals";
+import { prisma, type AuthState } from "../../../src/utils/db";
 
 
 
@@ -22,9 +21,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
 
     const redirect_url = `https://${process.env.HOSTNAME}/api/v2/auth/callback`
 
-    const state = await addAuthState(sql_text(code_verifier.verifier))
+    const state: AuthState = await prisma.authState.create({ data: { code_verifier: code_verifier.verifier } })
 
-    const url = getConnectUserUrl(code_challenge, redirect_url, sql_peel(state.state))
+    const url = getConnectUserUrl(code_challenge, redirect_url, state.state)
 
     return res.redirect(302, url)
 
