@@ -1,7 +1,7 @@
 // src/utils/ical.ts
 import ical, { ICalCategory, ICalEventClass, type ICalCalendar } from "ical-generator"
 import dayjs from "dayjs"
-import { type AnyShow, type AnyMovie, isExtendedShow, isExtendedMovie, type TranslatedShow, type TranslatedMovie } from "./cache"
+import { isExtendedShow, isExtendedMovie, type TranslatedShow, type TranslatedMovie } from "./cache"
 import { sql_peel, type SQLPeeledType } from "./sql"
 import type { TraktId } from "../services/trakt"
 import type { User } from "./db"
