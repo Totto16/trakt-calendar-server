@@ -5,10 +5,10 @@
   "main": "index.js",
   "scripts": {
     "dev:server": "vercel dev",
-    "build:db": "node dist/src/cli/dbs.js",
+    "build:db": "npx prisma generate",
     "build:compile": "tsc",
     "build:static": "node dist/src/cli/static.js",
-    "build": "npm run build:compile && npm run build:db && npm run build:static",
+    "build": "npm run build:compile && npm run build:db && npm run build:db && npm run build:static",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit"
   },

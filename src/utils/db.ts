@@ -1,7 +1,14 @@
-import { neon, types } from "@neondatabase/serverless";
-import type { SQLBigInt, SQLBigIntPeeledType, SQLBoolean, SQLDefault, SQLEnum, SQLInt, SQLNotNull, SQLPrimaryKey, SQLSerial, SQLTable, SQLText, SQLTimestampZ, SQLTypeFor, SQLUnique, SQLUUID, SQLVarChar } from "./sql";
+import { config } from 'dotenv'
+import { PrismaNeon } from '@prisma/adapter-neon'
+import { PrismaClient } from './generated/prisma/client'
 
-import { db } from '../../prisma/db'
+config({ path: ['.env.local', '.env'] })
+
+const adapter = new PrismaNeon({
+  connectionString: process.env.DATABASE_URL!,
+})
+
+export const prisma = new PrismaClient({ adapter })
 
 export interface User extends SQLTable<"User"> {
     user_id: SQLPrimaryKey<SQLSerial>;
