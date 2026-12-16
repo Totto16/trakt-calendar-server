@@ -6,9 +6,6 @@
         },
         {
             "path": "./tsconfig.dev.json"
-        },
-        {
-            "path": "./tsconfig.prisma.json"
         }
     ],
 }
