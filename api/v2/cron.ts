@@ -160,7 +160,7 @@ async function refreshTraktCache(options: RefreshOptions): Promise<RefreshCacheE
 
 }
 
-async function updateTraktTranslateCacheImpl(cache: (TraktTranslateCache & { trakt_cache: TraktCache }), stopAt: Date, episodesMap: Map<TraktId, EpisodeData>): Promise<EntryResult> {
+async function updateTraktTranslateCacheImpl(cache: TraktTranslateCacheWithParent, stopAt: Date, episodesMap: Map<TraktId, EpisodeData>): Promise<EntryResult> {
 
   const callback = async <T extends TraktType>(id: TraktId, _entry: TranslationsFor<T>): Promise<boolean> => {
     const now = new Date()
@@ -191,14 +191,15 @@ async function updateTraktTranslateCacheImpl(cache: (TraktTranslateCache & { tra
 
 }
 
+type TraktTranslateCacheWithParent = (TraktTranslateCache & { trakt_cache: Omit<TraktCache, "trakt_id" | "cache_id"> })
 
 async function refreshTraktTranslateCache(options: RefreshOptions): Promise<RefreshCacheEntry> {
 
-  const traktTranslateCaches: (TraktTranslateCache & { trakt_cache: TraktCache })[] = await prisma.traktTranslateCache.findMany({ where: {}, include: { trakt_cache: true } })
+  const traktTranslateCaches: TraktTranslateCacheWithParent[] = await prisma.traktTranslateCache.findMany({ where: {}, include: { trakt_cache: { omit: { cache_id: true, trakt_id: true } } } })
 
   const now = new Date()
 
-  const toUpdate: (TraktTranslateCache & { trakt_cache: TraktCache })[] = []
+  const toUpdate: TraktTranslateCacheWithParent[] = []
 
   const episodesMap: Map<TraktId, EpisodeData> = new Map<TraktId, EpisodeData>()
 
@@ -208,7 +209,7 @@ async function refreshTraktTranslateCache(options: RefreshOptions): Promise<Refr
   for (const traktTranslateCache of traktTranslateCaches) {
     if (traktTranslateCache.needs_update || addToDate(traktTranslateCache.last_updated, CACHE_STATE_VALID_RANGE).getTime() < now.getTime() || traktTranslateCache.trakt_cache.needs_update || addToDate(traktTranslateCache.trakt_cache.last_updated, CACHE_STATE_VALID_RANGE).getTime() < now.getTime()) {
       toUpdate.push(traktTranslateCache)
-      if (traktTranslateCache.trakt_cache.cache_id == TraktType.episode) {
+      if (traktTranslateCache.trakt_cache.type == TraktType.episode) {
         episodeMapPromises.push((async (): Promise<void> => {
           const entry: TraktEpisodeMap | null = await prisma.traktEpisodeMap.findUnique({ where: { trakt_id: traktTranslateCache.trakt_id } })
 
