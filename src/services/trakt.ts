@@ -1,6 +1,7 @@
 // src/services/trakt.ts
-import axios from 'axios'
+import axios, { type RawAxiosRequestHeaders } from 'axios'
 import { sql_peel, type SQLBigInt, type SQLPeeledType } from '../utils/sql'
+import { global_stats } from '../utils/globals'
 
 const TRAKT_API = 'https://api.trakt.tv'
 const TRAKT_AUTH_API = 'https://auth.trakt.tv'
@@ -59,33 +60,61 @@ interface MovieV0 {
 export type Movie = MovieV0 /* | MovieV1 */
 
 
-export async function fetchTraktCalendar<T extends "shows" | "movies">(
-  token: string,
-  type: T,
-  days: number
-): Promise<T extends "shows" ? Show[] : Movie[]> {
+const USER_AGENT = "com.github.Totto16/trakt-calendar-server/1.1.0"
+
+type RequiredOauth<T> = T;
+
+type OptionalOauth<T> = T | null;
+
+type Headers = RawAxiosRequestHeaders
+
+function add_oauth<T extends Headers>(obj: T, token: string | null): T {
+  if (token === null) {
+    return obj;
+  }
+
+  return {
+    ...obj,
+    Authorization: `Bearer ${token}`,
+  }
+}
+
+function trakt_headers(token: string | null): Headers {
 
   if (!process.env.TRAKT_CLIENT_ID) {
     throw new Error("Missing TRAKT_CLIENT_ID")
   }
+
+  const headers: RawAxiosRequestHeaders = {
+    "User-Agent": USER_AGENT,
+    'trakt-api-key': process.env.TRAKT_CLIENT_ID,
+    'trakt-api-version': '2',
+  }
+
+  return add_oauth(headers, token)
+}
+
+export async function fetchMyTraktCalendar<T extends "shows" | "movies">(
+  token: RequiredOauth<string>,
+  type: T,
+  days: number
+): Promise<T extends "shows" ? Show[] : Movie[]> {
 
   const startDate = new Date().toISOString().split('T')[0]
 
   const response = await axios.get(
     `${TRAKT_API}/calendars/my/${type}/${startDate}/${days}`,
     {
-      headers: {
-        Authorization: `Bearer ${token}`,  // manual token
-        'trakt-api-key': process.env.TRAKT_CLIENT_ID,
-        'trakt-api-version': '2',
-      },
+      headers: trakt_headers(token),
     }
   )
 
   if (response.status != 200) {
+    global_stats.http.trakt.errors++;
     throw new Error(response.data as string)
   }
 
+  global_stats.http.trakt.get++;
   return response.data as (typeof type extends "shows" ? Show[] : Movie[])
 }
 
@@ -95,29 +124,23 @@ export type MovieSummary = {
 }
 
 export async function getSummaryMovie(
-  token: string,
+  token: OptionalOauth<string>,
   id: TraktId
 ): Promise<MovieSummary> {
-
-  if (!process.env.TRAKT_CLIENT_ID) {
-    throw new Error("Missing TRAKT_CLIENT_ID")
-  }
 
   const response = await axios.get(
     `${TRAKT_API}/movies/${sql_peel(id)}?extended=full`,
     {
-      headers: {
-        Authorization: `Bearer ${token}`,  // manual token
-        'trakt-api-key': process.env.TRAKT_CLIENT_ID,
-        'trakt-api-version': '2',
-      },
+      headers: trakt_headers(token),
     }
   )
 
   if (response.status != 200) {
+    global_stats.http.trakt.errors++;
     throw new Error(response.data as string)
   }
 
+  global_stats.http.trakt.get++;
   return response.data as MovieSummary
 }
 
@@ -174,29 +197,23 @@ export type ShowSummary = {
 }
 
 export async function getSummaryShow(
-  token: string,
+  token: OptionalOauth<string>,
   id: TraktId
 ): Promise<ShowSummary> {
-
-  if (!process.env.TRAKT_CLIENT_ID) {
-    throw new Error("Missing TRAKT_CLIENT_ID")
-  }
 
   const response = await axios.get(
     `${TRAKT_API}/shows/${sql_peel(id)}?extended=full`,
     {
-      headers: {
-        Authorization: `Bearer ${token}`,  // manual token
-        'trakt-api-key': process.env.TRAKT_CLIENT_ID,
-        'trakt-api-version': '2',
-      },
+      headers: trakt_headers(token),
     }
   )
 
   if (response.status != 200) {
+    global_stats.http.trakt.errors++;
     throw new Error(response.data as string)
   }
 
+  global_stats.http.trakt.get++;
   return response.data as ShowSummary
 }
 
@@ -226,31 +243,25 @@ export type EpisodeSummary = {
 }
 
 export async function getSummaryEpisode(
-  token: string,
+  token: OptionalOauth<string>,
   show_id: TraktId,
   season: number,
   episode: number,
 ): Promise<EpisodeSummary> {
 
-  if (!process.env.TRAKT_CLIENT_ID) {
-    throw new Error("Missing TRAKT_CLIENT_ID")
-  }
-
   const response = await axios.get(
     `${TRAKT_API}/shows/${sql_peel(show_id)}/seasons/${season}/episodes/${episode}?extended=full`,
     {
-      headers: {
-        Authorization: `Bearer ${token}`,  // manual token
-        'trakt-api-key': process.env.TRAKT_CLIENT_ID,
-        'trakt-api-version': '2',
-      },
+      headers: trakt_headers(token),
     }
   )
 
   if (response.status != 200) {
+    global_stats.http.trakt.errors++;
     throw new Error(response.data as string)
   }
 
+  global_stats.http.trakt.get++;
   return response.data as EpisodeSummary
 }
 
@@ -358,9 +369,11 @@ export async function getTokenFromCode(
 
 
   if (response.status != 200) {
+    global_stats.http.trakt.errors++;
     throw new Error(response.data as string)
   }
 
+  global_stats.http.trakt.post++;
   return response.data as Token
 }
 
@@ -385,9 +398,11 @@ export async function refreshAccessToken(
 
 
   if (response.status != 200) {
+    global_stats.http.trakt.errors++;
     throw new Error(response.data as string)
   }
 
+  global_stats.http.trakt.post++;
   return response.data as Token
 }
 
@@ -402,28 +417,22 @@ export interface UserInfo {
 }
 
 export async function getTraktUserInfo(
-  token: string,
+  token: RequiredOauth<string>,
 ): Promise<UserInfo> {
-
-  if (!process.env.TRAKT_CLIENT_ID) {
-    throw new Error("Missing TRAKT_CLIENT_ID")
-  }
 
   const response = await axios.get(
     `${TRAKT_API}/users/settings`,
     {
-      headers: {
-        Authorization: `Bearer ${token}`,  // manual token
-        'trakt-api-key': process.env.TRAKT_CLIENT_ID,
-        'trakt-api-version': '2',
-      },
+      headers: trakt_headers(token),
     }
   )
 
   if (response.status != 200) {
+    global_stats.http.trakt.errors++;
     throw new Error(response.data as string)
   }
 
+  global_stats.http.trakt.get++;
   return response.data as UserInfo
 }
 
