@@ -1,5 +1,5 @@
 import { neon, types } from "@neondatabase/serverless";
-import type { SQLBigInt, SQLBigIntPeeledType, SQLBoolean, SQLChar, SQLDefault, SQLEnum, SQLNotNull, SQLPrimaryKey, SQLSerial, SQLTable, SQLText, SQLTimestampZ, SQLTypeFor, SQLUnique, SQLUUID, SQLVarChar } from "./sql";
+import type { SQLBigInt, SQLBigIntPeeledType, SQLBoolean, SQLChar, SQLDefault, SQLEnum, SQLInt, SQLNotNull, SQLPrimaryKey, SQLSerial, SQLTable, SQLText, SQLTimestampZ, SQLTypeFor, SQLUnique, SQLUUID, SQLVarChar } from "./sql";
 
 
 export interface User extends SQLTable<"User"> {
@@ -64,6 +64,8 @@ const USER_TABLE = `${PUBLIC_SCHEMA}.users`
 const AUTH_STATE_TABLE = `${PUBLIC_SCHEMA}.auth_state`
 const TRAKT_CACHE_TABLE = `${PUBLIC_SCHEMA}.trakt_cache`
 const TRAKT_TRANSLATE_CACHE_TABLE = `${PUBLIC_SCHEMA}.trakt_translate_cache`
+const TRAKT_EPISODE_MAP_TABLE = `${PUBLIC_SCHEMA}.trakt_episode_map`
+
 
 export async function getAllUsers(): Promise<User[]> {
 
@@ -314,7 +316,51 @@ export async function getAllTraktCaches(): Promise<TraktCache[]> {
 }
 
 
+export interface TraktEpisodeMap extends SQLTable<"TraktEpisodeMap"> {
+    trakt_id: SQLPrimaryKey<SQLBigInt>,
+    show_id: SQLNotNull<SQLBigInt>,
+    season: SQLNotNull<SQLInt>,
+    episode: SQLNotNull<SQLInt>,
+}
 
+export interface TraktEpisodeMapInfo {
+    show_id: SQLTypeFor<TraktEpisodeMap["show_id"]>, season: SQLTypeFor<TraktEpisodeMap["season"]>, episode: SQLTypeFor<TraktEpisodeMap["episode"]>
+}
+
+export async function addTraktEpisodeMap(trakt_id: SQLTypeFor<TraktEpisodeMap["trakt_id"]>, info: TraktEpisodeMapInfo): Promise<TraktEpisodeMap> {
+
+    const sql = getDb();
+
+    const data = await sql`INSERT INTO ${sql.unsafe(TRAKT_EPISODE_MAP_TABLE)} (trakt_id, show_id, season, episode)
+VALUES
+    (${trakt_id}, ${info.show_id}, ${info.season}, ${info.episode})
+RETURNING *;`;
+
+    if (data.length != 1) {
+        throw new Error("Error adding trakt_episode_info")
+    }
+
+    return data[0] as TraktEpisodeMap
+}
+
+export async function getTraktEpisodeMap(trakt_id: SQLTypeFor<TraktEpisodeMap["trakt_id"]>): Promise<TraktEpisodeMap | null> {
+
+    const sql = getDb();
+
+    const data = await sql`SELECT * FROM ${sql.unsafe(TRAKT_EPISODE_MAP_TABLE)} WHERE
+        trakt_id = ${trakt_id}
+    ;`;
+
+    if (data.length == 0) {
+        return null;
+    }
+
+    if (data.length == 1) {
+        return data[0] as TraktEpisodeMap;
+    }
+
+    throw new Error("Unreachable, multiple ids")
+}
 
 
 //TODO: maybe use neon auth

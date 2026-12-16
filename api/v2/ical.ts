@@ -62,7 +62,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
 
     const [originalShows, originalMovies] = await getAllEntries(user)
 
-    const [shows, movies] = await extendEntries(originalShows, originalMovies, { user, start: startTime, runtime: { range: "sec", amount: maxDuration } })
+    const [shows, movies] = await extendEntries(originalShows, originalMovies, { start: startTime, runtime: { range: "sec", amount: maxDuration } })
 
     const ics = generateCalendar(shows, movies, { language, user })
 

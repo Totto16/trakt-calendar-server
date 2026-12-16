@@ -36,17 +36,22 @@ const MIN_TO_S = 60
 const HOUR_TO_MIN = 60
 const DAY_TO_HOUR = 24
 
-export function addToDate(date: Date, range: TimeRange): Date {
+export function addToDateFrac(date: Date, range: TimeRange, frac: number): Date {
     if (range.range == "sec") {
-        return new Date(date.getTime() + (range.amount * MS_TO_S));
+        return new Date(date.getTime() + (range.amount * MS_TO_S * frac));
     } else if (range.range == "min") {
-        return new Date(date.getTime() + (range.amount * MIN_TO_S * MS_TO_S));
+        return new Date(date.getTime() + (range.amount * MIN_TO_S * MS_TO_S * frac));
     } else if (range.range == "hour") {
-        return new Date(date.getTime() + (range.amount * HOUR_TO_MIN * MIN_TO_S * MS_TO_S));
+        return new Date(date.getTime() + (range.amount * HOUR_TO_MIN * MIN_TO_S * MS_TO_S * frac));
     } else if (range.range == "day") {
-        return new Date(date.getTime() + (range.amount * DAY_TO_HOUR * HOUR_TO_MIN * MIN_TO_S * MS_TO_S));
+        return new Date(date.getTime() + (range.amount * DAY_TO_HOUR * HOUR_TO_MIN * MIN_TO_S * MS_TO_S * frac));
     }
 
     throw new Error("Invalid time range")
+}
 
+
+
+export function addToDate(date: Date, range: TimeRange): Date {
+    return addToDateFrac(date, range, 1.0)
 }

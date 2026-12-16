@@ -66,11 +66,21 @@ export type SQLBoolean = SQLType<boolean, boolean, "Boolean">
 
 type _p7 = Expect<Equal<SQLPeeledType<SQLBoolean>, boolean>>;
 
+export type SQLInt = SQLType<number, number, "Int">
+
+type _p8 = Expect<Equal<SQLPeeledType<SQLInt>, number>>;
+
 type StringEnum = `${string}`;
 
-export type SQLEnum<T extends StringEnum> = SQLTypeWithAnnotation<T, string, "Enum", {
+export type SQLEnum<T extends StringEnum> = SQLTypeWithAnnotation<T, T, "Enum", {
     readonly __enum: T
 }>
+
+enum _pe {
+    u = "u"
+}
+
+type _p9 = Expect<Equal<SQLPeeledType<SQLEnum<_pe>>, _pe>>;
 
 export type SQLUnique<T extends SQLTypeRaw> = SQLTypeAnnotation<T, { readonly __unique: true }>
 
@@ -106,6 +116,11 @@ export function sql_uuid(uuid: SQLPeeledType<SQLUUID>): SQLUUID {
 export function sql_bigint(int: SQLPeeledType<SQLBigInt>): SQLBigInt {
     // noop
     return int as unknown as SQLBigInt
+}
+
+export function sql_int(int: SQLPeeledType<SQLInt>): SQLInt {
+    // noop
+    return int as unknown as SQLInt
 
 }
 
@@ -118,6 +133,11 @@ export function sql_enum<T extends StringEnum>(value: T): SQLEnum<T> {
 export function sql_peel<T extends SQLTypeRaw>(value: T): SQLPeeledType<T> {
     // noop
     return value as unknown as SQLPeeledType<T>
+}
+
+export function sql_no_annotation<T extends SQLTypeRaw>(value: T): SQLTypeFor<T> {
+    // noop
+    return value as unknown as SQLTypeFor<T>
 }
 
 export function sql_timestampZ(date: SQLPeeledType<SQLTimestampZ>): SQLTimestampZ {
