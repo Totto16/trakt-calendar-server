@@ -58,7 +58,7 @@ function createShowEvent(calendar: ICalCalendar, data: ShowData, showCategory: I
 
   event.x("X-TRAKT-ID", data.trakt_id.toString() ?? "<NONE>")
   event.x("X-TRAKT-TYPE", "show")
-  event.x("X-LANGUAGE", data.translated.episode && data.translated.show ? data.translated.show : data.translated.episode || data.translated.show ? (`Partial: ${data.translated.episode ?? data.translated.show}`) : "<ORIGINAL>")
+  event.x("X-LANGUAGE", data.translated.episode && data.translated.show ? data.translated.show : data.translated.episode || data.translated.show ? (`Partial (${data.translated.episode ? "episode" : "show"}): ${data.translated.episode ?? data.translated.show}`) : "<ORIGINAL>")
 }
 
 interface MovieData {
