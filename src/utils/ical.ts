@@ -106,6 +106,18 @@ type GenerateOptions = {
   user: User
 }
 
+function translate<T extends string, A extends { [key in T]: string }, B extends { [key in T]: string | null }>(key: T, original: A, translation: B | null): string {
+
+  let result: string = original[key]
+
+  if (translation && translation[key]) {
+    result = translation[key]
+  }
+
+  return result
+
+}
+
 export function generateCalendar(shows: TranslatedShow[], movies: TranslatedMovie[], options: GenerateOptions | null): string {
 
   if (!process.env.HOSTNAME) {
@@ -165,9 +177,9 @@ export function generateCalendar(shows: TranslatedShow[], movies: TranslatedMovi
         episode: {
           season: show.original.episode.season,
           number: show.original.episode.number,
-          title: show.original.episode.title
+          title: translate("title", show.original.episode, translations?.episode ?? null)
         }, show: {
-          title: show.original.show.title
+          title: translate("title", show.original.show, translations?.show ?? null)
         },
         trakt_id
       }, showCategory, language)
@@ -185,9 +197,9 @@ export function generateCalendar(shows: TranslatedShow[], movies: TranslatedMovi
         episode: {
           season: show.episode.season,
           number: show.episode.number,
-          title: show.episode.title
+          title: translate("title", show.episode, translations?.episode ?? null)
         }, show: {
-          title: show.show.title
+          title: translate("title", show.show, translations?.show ?? null)
         },
         trakt_id
       }, showCategory, language)
@@ -207,7 +219,7 @@ export function generateCalendar(shows: TranslatedShow[], movies: TranslatedMovi
       //TODO: add more info
       createMovieEvent(calendar, {
         start: dayjs(movie.original.released).toDate(),
-        movie: { title: movie.original.movie.title, },
+        movie: { title: translate("title", movie.original.movie, translation), },
         trakt_id
       }, movieCategory, language)
 
@@ -219,7 +231,7 @@ export function generateCalendar(shows: TranslatedShow[], movies: TranslatedMovi
 
       createMovieEvent(calendar, {
         start: dayjs(movie.released).toDate(),
-        movie: { title: movie.movie.title, },
+        movie: { title: translate("title", movie.movie, translation), },
         trakt_id
       }, movieCategory, language)
 
