@@ -201,6 +201,7 @@ export async function processEntries<T extends TraktType>(type: T, id: SQLPeeled
             return { type: "rate_limited", retry_after: retry_after ? { range: "sec", amount: retry_after } : null };
         }
 
+        console.error(err)
         return { type: "err", err: err as Error }
     }
 
@@ -279,6 +280,7 @@ export async function processTranslationEntries<T extends TraktType>(type: T, id
             return { type: "rate_limited", retry_after: retry_after ? { range: "sec", amount: retry_after } : null };
         }
 
+        console.error(err)
         return { type: "err", err: err as Error }
     }
 
