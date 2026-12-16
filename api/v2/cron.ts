@@ -4,7 +4,7 @@ import { deleteState, getAllAuthStates, getAllTraktCaches, getAllUsers, getTrakt
 import { refreshDataForUser, type RefreshDataEntry } from "../../src/utils/fetch";
 import { addToDate, addToDateFrac, type TimeRange } from "../../src/utils/date";
 import { sql_no_annotation, sql_peel, type SQLPeeledType } from "../../src/utils/sql";
-import { processEntries, updateTraktCacheEntryFor, type EntryResult, type EpisodeData, type FillOptions } from "../../src/utils/cache";
+import { processEntries, updateTraktCacheEntryFor, type EntryResult, type EpisodeData, type FillOptionsEntry } from "../../src/utils/cache";
 import { global_stats, initializeGlobals, type GlobalStats } from "../../src/utils/globals";
 import { to_trakt_id, type TraktId } from "../../src/services/trakt";
 import type { SummaryFor } from "../../src/utils/blob";
@@ -76,7 +76,7 @@ async function updateTraktCacheImpl(cache: TraktCache, stopAt: Date, episodesMap
     return (stopAt.getTime() >= now.getTime());
   }
 
-  const options: FillOptions<TraktType> = sql_peel(cache.type) == TraktType.episode ? {
+  const options: FillOptionsEntry<TraktType> = sql_peel(cache.type) == TraktType.episode ? {
     callback,
     map: episodesMap
   } : {

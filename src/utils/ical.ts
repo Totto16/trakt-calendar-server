@@ -1,7 +1,7 @@
 // src/utils/ical.ts
 import ical, { ICalCategory, ICalEventClass, type ICalCalendar } from "ical-generator"
 import dayjs from "dayjs"
-import { type AnyShow, type AnyMovie, isExtendedShow, isExtendedMovie } from "./cache"
+import { type AnyShow, type AnyMovie, isExtendedShow, isExtendedMovie, type TranslatedShow, type TranslatedMovie } from "./cache"
 import { sql_peel, type SQLPeeledType } from "./sql"
 import type { TraktId } from "../services/trakt"
 import type { User } from "./db"
@@ -106,7 +106,7 @@ type GenerateOptions = {
   user: User
 }
 
-export function generateCalendar(shows: AnyShow[], movies: AnyMovie[], options: GenerateOptions | null): string {
+export function generateCalendar(shows: TranslatedShow[], movies: TranslatedMovie[], options: GenerateOptions | null): string {
 
   if (!process.env.HOSTNAME) {
     throw new Error("Missing HOSTNAME")
@@ -139,55 +139,55 @@ export function generateCalendar(shows: AnyShow[], movies: AnyMovie[], options: 
 
   const showCategory = new ICalCategory({ name: "SHOW" })
 
-  for (const item of shows) {
-    if (isExtendedShow(item)) {
+  for (const { show, translations } of shows) {
+    if (isExtendedShow(show)) {
 
-      const trakt_id = sql_peel(item.original.episode.ids.trakt)
+      const trakt_id = sql_peel(show.original.episode.ids.trakt)
 
       let images: string[] | null = null
-      if (item.episode.images?.screenshot) {
-        const screenshots: string[] = item.episode.images?.screenshot.map(sc => toURL(sc)).filter<string>(sc => !isNull(sc));
+      if (show.episode.images?.screenshot) {
+        const screenshots: string[] = show.episode.images?.screenshot.map(sc => toURL(sc)).filter<string>(sc => !isNull(sc));
         images = screenshots
       }
 
       let url: URL | null = null
 
-      if (item.episode.ids.slug) {
-        url = new URL(`https://app.trakt.tv/shows/${item.episode.ids.slug}?season=${item.original.episode.season}&view=episode&episode=${item.original.episode.number}`)
+      if (show.episode.ids.slug) {
+        url = new URL(`https://app.trakt.tv/shows/${show.episode.ids.slug}?season=${show.original.episode.season}&view=episode&episode=${show.original.episode.number}`)
       }
 
       createShowEvent(calendar, {
-        start: dayjs(item.original.first_aired).toDate(),
-        end: item.episode.runtime ? dayjs(item.original.first_aired).add(item.episode.runtime, "minutes").toDate() : null,
-        network: item.show.network ? item.show.network : null,
+        start: dayjs(show.original.first_aired).toDate(),
+        end: show.episode.runtime ? dayjs(show.original.first_aired).add(show.episode.runtime, "minutes").toDate() : null,
+        network: show.show.network ? show.show.network : null,
         images,
         url,
         episode: {
-          season: item.original.episode.season,
-          number: item.original.episode.number,
-          title: item.original.episode.title
+          season: show.original.episode.season,
+          number: show.original.episode.number,
+          title: show.original.episode.title
         }, show: {
-          title: item.original.show.title
+          title: show.original.show.title
         },
         trakt_id
       }, showCategory, language)
     } else {
-      if (!item.first_aired || !item.episode) continue
+      if (!show.first_aired || !show.episode) continue
 
-      const trakt_id = sql_peel(item.episode.ids.trakt)
+      const trakt_id = sql_peel(show.episode.ids.trakt)
 
       createShowEvent(calendar, {
-        start: dayjs(item.first_aired).toDate(),
+        start: dayjs(show.first_aired).toDate(),
         end: null,
         images: null,
         network: null,
         url: null,
         episode: {
-          season: item.episode.season,
-          number: item.episode.number,
-          title: item.episode.title
+          season: show.episode.season,
+          number: show.episode.number,
+          title: show.episode.title
         }, show: {
-          title: item.show.title
+          title: show.show.title
         },
         trakt_id
       }, showCategory, language)
@@ -199,27 +199,27 @@ export function generateCalendar(shows: AnyShow[], movies: AnyMovie[], options: 
 
   const movieCategory = new ICalCategory({ name: "MOVIE" })
 
-  for (const item of movies) {
-    if (isExtendedMovie(item)) {
+  for (const { movie, translation } of movies) {
+    if (isExtendedMovie(movie)) {
 
-      const trakt_id = sql_peel(item.original.movie.ids.trakt)
+      const trakt_id = sql_peel(movie.original.movie.ids.trakt)
 
       //TODO: add more info
       createMovieEvent(calendar, {
-        start: dayjs(item.original.released).toDate(),
-        movie: { title: item.original.movie.title, },
+        start: dayjs(movie.original.released).toDate(),
+        movie: { title: movie.original.movie.title, },
         trakt_id
       }, movieCategory, language)
 
     } else {
 
-      if (!item.released) continue
+      if (!movie.released) continue
 
-      const trakt_id = sql_peel(item.movie.ids.trakt)
+      const trakt_id = sql_peel(movie.movie.ids.trakt)
 
       createMovieEvent(calendar, {
-        start: dayjs(item.released).toDate(),
-        movie: { title: item.movie.title, },
+        start: dayjs(movie.released).toDate(),
+        movie: { title: movie.movie.title, },
         trakt_id
       }, movieCategory, language)
 

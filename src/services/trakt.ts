@@ -268,21 +268,87 @@ export async function getSummaryEpisode(
 //TODO
 export type MovieTranslation = {
   todo: number
+  movie: 1
 }
+
+export async function getMovieTranslation(
+  token: OptionalOauth<string>,
+  id: TraktId
+): Promise<MovieTranslation> {
+
+  const response = await axios.get(
+    `${TRAKT_API}/movies/${sql_peel(id)}/translations`,
+    {
+      headers: trakt_headers(token),
+    }
+  )
+
+  if (response.status != 200) {
+    global_stats.http.trakt.errors++;
+    throw new Error(response.data as string)
+  }
+
+  global_stats.http.trakt.get++;
+  return response.data as MovieTranslation
+}
+
 
 //TODO
 export type ShowTranslation = {
   todo: number
+  show: 1
+}
+
+export async function getShowTranslation(
+  token: OptionalOauth<string>,
+  id: TraktId
+): Promise<ShowTranslation> {
+
+  const response = await axios.get(
+    `${TRAKT_API}/shows/${sql_peel(id)}/translations`,
+    {
+      headers: trakt_headers(token),
+    }
+  )
+
+  if (response.status != 200) {
+    global_stats.http.trakt.errors++;
+    throw new Error(response.data as string)
+  }
+
+  global_stats.http.trakt.get++;
+  return response.data as ShowTranslation
 }
 
 
 //TODO
 export type EpisodeTranslation = {
   todo: number
+  eps: 1
 }
 
+export async function getEpisodeTranslation(
+  token: OptionalOauth<string>,
+  show_id: TraktId,
+  season: number,
+  episode: number,
+): Promise<EpisodeTranslation> {
 
+  const response = await axios.get(
+    `${TRAKT_API}/shows/${sql_peel(show_id)}/seasons/${season}/episodes/${episode}/translations`,
+    {
+      headers: trakt_headers(token),
+    }
+  )
 
+  if (response.status != 200) {
+    global_stats.http.trakt.errors++;
+    throw new Error(response.data as string)
+  }
+
+  global_stats.http.trakt.get++;
+  return response.data as EpisodeTranslation
+}
 
 
 export interface CodeVerifier {
