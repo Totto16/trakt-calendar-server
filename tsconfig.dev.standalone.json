@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.dev.template.json",
+  "compilerOptions": {
+    "paths": {
+      "@platform": [
+        "./src/platform/standalone"
+      ]
+    }
+  }
+}

@@ -1,5 +1,5 @@
 import { fetchMyTraktCalendar, refreshAccessToken, type Movie, type Show } from "../services/trakt";
-import { prisma, type User } from "./db";
+import { prisma, type User } from "@platform/db";
 import { addNewEntries, type UpdateStats } from "./blob";
 import { fixDate } from "./date";
 

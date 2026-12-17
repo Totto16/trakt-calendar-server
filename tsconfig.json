@@ -5,7 +5,10 @@
             "path": "./tsconfig.web.json"
         },
         {
-            "path": "./tsconfig.dev.json"
+            "path": "./tsconfig.dev.vercel.json"
+        },
+        {
+            "path": "./tsconfig.dev.standalone.json"
         },
         {
             "path": "./tsconfig.cli.json"

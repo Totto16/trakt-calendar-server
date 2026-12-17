@@ -2,7 +2,7 @@ import { AxiosError } from "axios"
 import { getEpisodeTranslations, getMovieTranslations, getShowTranslations, getSummaryEpisode, getSummaryMovie, getSummaryShow, to_bigint, type EpisodeSummary, type EpisodeTranslation, type EpisodeTranslations, type Movie, type MovieSummary, type MovieTranslation, type MovieTranslations, type Show, type ShowSummary, type ShowTranslation, type ShowTranslations, type TraktId } from "../services/trakt"
 import { getTraktCacheEntryFor, getTraktTranslateCacheEntryFor, setTraktCacheEntryFor, setTraktTranslateCacheEntryFor, type SummaryFor, type TranslationsFor } from "./blob"
 import { addToDateFrac, type TimeRange } from "./date"
-import { type CalendarInfo, prisma, type TraktCache, type TraktEpisodeMap, type TraktTranslateCache, TraktType } from "./db"
+import { type CalendarInfo, prisma, type TraktCache, type TraktEpisodeMap, type TraktTranslateCache, TraktType } from "@platform/db"
 
 
 async function getCachedEntries<T extends TraktType>(type: T, ids: Set<TraktId>): Promise<Map<TraktId, SummaryFor<T>>> {

@@ -2,7 +2,7 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { createCodeVerifier, getCodeChallenge, getConnectUserUrl } from "../../../src/services/trakt";
 import { initializeGlobals } from "../../../src/utils/globals";
-import { prisma, type AuthState } from "../../../src/utils/db";
+import { prisma, type AuthState } from "@platform/db";
 
 
 

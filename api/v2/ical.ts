@@ -1,5 +1,5 @@
 // api/ical.ts
-import { prisma } from '../../src/utils/db';
+import { prisma } from "@platform/db";
 import { DEFAULT_LANGUAGE, generateCalendar } from '../../src/utils/ical'
 import { getAllEntries } from '../../src/utils/blob'
 import type { VercelRequest, VercelResponse } from "@vercel/node";

@@ -5,7 +5,7 @@ import { fixDate } from "../../../src/utils/date";
 import { NeonDbError } from "@neondatabase/serverless";
 import { AxiosError } from "axios";
 import { initializeGlobals } from "../../../src/utils/globals";
-import { prisma, type AuthState, type User } from "../../../src/utils/db";
+import { prisma, type AuthState, type User } from "@platform/db";
 import { PrismaClientKnownRequestError } from "@prisma/client/runtime/client";
 import { DEFAULT_LANGUAGE } from "../../../src/utils/ical";
 
