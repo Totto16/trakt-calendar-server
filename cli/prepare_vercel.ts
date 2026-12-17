@@ -1,5 +1,6 @@
-import { unlink, copyFile, readFile } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { unlink, copyFile, readFile, readdir, writeFile } from 'node:fs/promises';
+import { existsSync, statSync } from 'node:fs';
+import path from 'node:path';
 
 type Paths = Record<string, string>;
 
@@ -25,26 +26,45 @@ async function getPaths(tsconfig: string): Promise<Paths> {
 	return result;
 }
 
-async function generatePath(_name: string, _file: string, _paths: Paths): Promise<void> {
-	/* 	await esbuild.build({
-		entryPoints: [file],
-		entryNames: name,
-		bundle: true,
-		sourcemap: false,
-		minify: true,
-		treeShaking: true,
-		platform: 'node',
-		packages: 'external',
-		target: ['node24'],
-		alias: paths,
-		outdir: 'api',
-		tsconfigRaw: `{
-"extends": "./tsconfig.json",
-"compilerOptions": {
-		
+interface File {
+	path: string;
+	name: string;
+}
+
+async function getAllFilesRecursive(p: string): Promise<File[]> {
+	const root = path.resolve(p);
+
+	const content = await readdir(root, { recursive: true });
+
+	return content
+		.map((file: string): File => ({ path: path.join(root, file), name: file }))
+		.filter((file: File): boolean => {
+			const stat = statSync(file.path);
+			return stat.isFile();
+		})
+		.filter((file: File): boolean => {
+			return file.name.endsWith('.ts');
+		});
+}
+
+function prefixFor(len: number): string {
+	if (len == 0) {
+		return './';
 	}
-}`,
-	}); */
+
+	return '../'.repeat(len);
+}
+
+async function replacePathsInFile(file: File, paths: Paths): Promise<void> {
+	let content = await readFile(file.path, { encoding: 'utf-8' });
+
+	const prefix = prefixFor(file.name.split('/').length);
+
+	for (const [p, rep] of Object.entries(paths)) {
+		content = content.replaceAll(p, prefix + rep.replace('.ts', ''));
+	}
+
+	await writeFile(file.path, content);
 }
 
 async function main(): Promise<void> {
@@ -63,7 +83,9 @@ async function main(): Promise<void> {
 
 	const paths = await getPaths(pathTsconfig);
 
-	await Promise.all(Object.entries(paths).map(([name, ps]) => generatePath(name, ps, paths)));
+	const allFiles = await Promise.all([getAllFilesRecursive('./api'), getAllFilesRecursive('./src')]);
+
+	await Promise.all([...allFiles[0], ...allFiles[1]].map((file) => replacePathsInFile(file, paths)));
 }
 
 void main();

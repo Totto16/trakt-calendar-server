@@ -114,7 +114,8 @@ export default async function handler(req: Request, res: Response): Promise<Resp
 			}
 		}
 		if (err instanceof PrismaClientKnownRequestError) {
-			if (err.code == 'P2002') {
+			// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
+			if ((err as PrismaClientKnownRequestError).code == 'P2002') {
 				const iCal_url = await getExistingUserICalUrl(trakt_user);
 
 				if (iCal_url != null) {
