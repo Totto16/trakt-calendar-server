@@ -6,12 +6,19 @@
     "framework": null,
     "version": 2,
     "devCommand": null,
+    "experimentalEnvironmentVariables": {
+        "EXPERIMENTAL_NODE_TYPESCRIPT_ERRORS": 1
+    },
+    "build": {
+        "env": {
+            "EXPERIMENTAL_NODE_TYPESCRIPT_ERRORS": "true"
+        }
+    },
     "functions": {
         "api/**/*": {
             "regions": [
                 "fra1"
             ],
-            "runtime": "nodejs24.x",
             "maxDuration": 300
         }
     },
