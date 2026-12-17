@@ -1,6 +1,6 @@
 // api/v2/cron.ts
-import type { Request, Response, OptionalQuery } from '@platform/node';
-import { prisma, TraktType, type AuthState, type TraktCache, type TraktEpisodeMap, type TraktTranslateCache, type User } from '@platform/db';
+import type { Request, Response, OptionalQuery } from '@helper/platform/node';
+import { prisma, TraktType, type AuthState, type TraktCache, type TraktEpisodeMap, type TraktTranslateCache, type User } from '@helper/platform/db';
 
 import { refreshDataForUser, type RefreshDataEntry } from '../../src/utils/fetch';
 import { addToDate, addToDateFrac, type TimeRange } from '../../src/utils/date';

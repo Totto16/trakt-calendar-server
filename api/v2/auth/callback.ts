@@ -1,6 +1,6 @@
 // api/v2/auth/callback.ts
-import type { Request, Response, OptionalQuery } from '@platform/node';
-import { prisma, type AuthState, type User } from '@platform/db';
+import type { Request, Response, OptionalQuery } from '@helper/platform/node';
+import { prisma, type AuthState, type User } from '@helper/platform/db';
 
 import { getTokenFromCode, getTraktUserInfo, type UserInfo } from '../../../src/services/trakt';
 import { fixDate } from '../../../src/utils/date';

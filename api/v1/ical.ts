@@ -1,5 +1,5 @@
 // api/v1/ical.ts
-import type { Request, Response, OptionalQuery } from '@platform/node';
+import type { Request, Response, OptionalQuery } from '@helper/platform/node';
 
 import { fetchMyTraktCalendar, type Movie, type Show } from '../../src/services/trakt';
 import { generateCalendar } from '../../src/utils/ical';

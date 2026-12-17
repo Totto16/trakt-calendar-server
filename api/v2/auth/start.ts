@@ -1,6 +1,6 @@
 // api/v2/auth/start.ts
-import type { Request, Response } from '@platform/node';
-import { prisma, type AuthState } from '@platform/db';
+import type { Request, Response } from '@helper/platform/node';
+import { prisma, type AuthState } from '@helper/platform/db';
 
 import { createCodeVerifier, getCodeChallenge, getConnectUserUrl } from '../../../src/services/trakt';
 import { initializeGlobals } from '../../../src/utils/globals';

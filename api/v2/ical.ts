@@ -1,6 +1,6 @@
 // api/v2/ical.ts
-import { prisma } from '@platform/db';
-import type { Request, Response, OptionalQuery } from '@platform/node';
+import { prisma } from '@helper/platform/db';
+import type { Request, Response, OptionalQuery } from '@helper/platform/node';
 
 import { DEFAULT_LANGUAGE, generateCalendar } from '../../src/utils/ical';
 import { getAllEntries } from '../../src/utils/blob';

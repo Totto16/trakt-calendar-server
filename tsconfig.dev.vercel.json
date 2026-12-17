@@ -2,10 +2,10 @@
   "extends": "./tsconfig.dev.template.json",
   "compilerOptions": {
     "paths": {
-      "@platform/db": [
+      "@helper/platform/db": [
         "./src/platform/vercel/db.ts"
       ],
-      "@platform/node": [
+      "@helper/platform/node": [
         "./src/platform/vercel/node.ts"
       ],
       "@generated/prisma/client": [

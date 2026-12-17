@@ -2,10 +2,10 @@
   "extends": "./tsconfig.dev.template.json",
   "compilerOptions": {
     "paths": {
-      "@platform/db": [
+      "@helper/platform/db": [
         "./src/platform/standalone/db.ts"
       ],
-      "@platform/node": [
+      "@helper/platform/node": [
         "./src/platform/standalone/node.ts"
       ]
     }
