@@ -71,7 +71,7 @@ async function updateCalendarInfoOnChange(trakt_id: TraktId): Promise<void> {
 }
 
 async function updateArrayBlob<T>(pathname: string, array: T[], idFn: (entry: T) => TraktIdRaw | null | undefined): Promise<UpdateStats> {
-    const previous = await getJSONBlobOr<T[]>(pathname, [])
+    const previous: T[] = await getJSONBlobOr<T[]>(pathname, [])
 
     const newData: T[] = []
     const ids: Set<TraktId> = new Set<TraktId>()
@@ -104,7 +104,7 @@ async function updateArrayBlob<T>(pathname: string, array: T[], idFn: (entry: T)
             }
         } else {
             if (prev) {
-                const b = dataMap.get(id);
+                const b: T | undefined = dataMap.get(id);
                 if (b && !isTheSame(data, b)) {
                     changedEntries.add(id)
                 }
@@ -113,6 +113,7 @@ async function updateArrayBlob<T>(pathname: string, array: T[], idFn: (entry: T)
             }
         }
     }
+
 
     // mark all data in changed as needs update in the cache and also update the changed data properties
     await Promise.all([...[...changedEntries].map(async (id): Promise<void> => {
@@ -127,6 +128,30 @@ async function updateArrayBlob<T>(pathname: string, array: T[], idFn: (entry: T)
                 sequence: 0,
             }
         })
+    }), ...[...dataMap.keys()].map(async (trakt_id): Promise<void> => {
+
+        if (changedEntries.has(trakt_id)) {
+            return;
+        }
+
+        if (newEntries.has(trakt_id)) {
+            return;
+        }
+
+        // if we never have set up this (old entries, where this wasn't used, we just create one
+        await prisma.$transaction(async (tx) => {
+            const info: CalendarInfo | null = await tx.calendarInfo.findUnique({ where: { trakt_id } })
+            if (info == null) {
+                return await prisma.calendarInfo.create({
+                    data: {
+                        trakt_id,
+                        sequence: 0,
+                    }
+                })
+            }
+
+        });
+
     })])
 
 
