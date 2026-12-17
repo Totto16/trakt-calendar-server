@@ -139,17 +139,12 @@ async function updateArrayBlob<T>(pathname: string, array: T[], idFn: (entry: T)
         }
 
         // if we never have set up this (old entries, where this wasn't used, we just create one
-        await prisma.$transaction(async (tx) => {
-            const info: CalendarInfo | null = await tx.calendarInfo.findUnique({ where: { trakt_id } })
-            if (info == null) {
-                return await prisma.calendarInfo.create({
-                    data: {
-                        trakt_id,
-                        sequence: 0,
-                    }
-                })
-            }
-
+        await prisma.calendarInfo.upsert({
+            where: { trakt_id }, create: {
+                trakt_id,
+                sequence: 0
+            },
+            update: {}
         });
 
     })])
