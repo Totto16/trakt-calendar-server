@@ -194,9 +194,6 @@ importers:
       '@prisma/client':
         specifier: ^7.10.1
         version: 7.10.1(prisma@7.10.1(@types/node@26.6.12)(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@6.0.3))(typescript@6.0.3)
-      '@types/pg':
-        specifier: ^8.23.1
-        version: 8.23.1
       '@vercel/blob':
         specifier: ^2.9.0
         version: 2.9.0
@@ -225,6 +222,9 @@ importers:
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12
+      '@types/pg':
+        specifier: ^8.23.1
+        version: 8.23.1
       '@vercel/node':
         specifier: ^41.0.2
         version: 41.0.2(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(@vercel/build-utils@15.14.2)
