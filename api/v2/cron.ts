@@ -263,7 +263,9 @@ interface RefreshOptions {
 
 async function refreshCache(options: RefreshOptions): Promise<RefreshCache> {
 
-  const [entry, translate] = await Promise.all([refreshTraktCache(options), refreshTraktTranslateCache(options)])
+  const entry = await refreshTraktCache(options)
+
+  const translate = await refreshTraktTranslateCache(options)
 
   return {
     entry,
