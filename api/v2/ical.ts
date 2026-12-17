@@ -2,13 +2,13 @@
 import { prisma } from '@platform/db';
 import { DEFAULT_LANGUAGE, generateCalendar } from '@utils/ical';
 import { getAllEntries } from '@utils/blob';
-import type { VercelRequest, VercelResponse } from '@vercel/node';
+import type { Request, Response } from '@platform/node';
 import { refreshDataForUser } from '@utils/fetch';
 import { isValidLanguage } from '@services/trakt';
 import { extendEntries } from '@utils/cache';
 import { initializeGlobals } from '@utils/globals';
 
-export default async function handler(req: VercelRequest, res: VercelResponse): Promise<VercelResponse> {
+export default async function handler(req: Request, res: Response): Promise<Response> {
 	const startTime = new Date();
 
 	try {

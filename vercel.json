@@ -3,6 +3,8 @@
     "outputDirectory": "dist",
     "buildCommand": "pnpm run build:vercel",
     "installCommand": "pnpm ci",
+    "framework": null,
+    "version": 2,
     "devCommand": null,
     "functions": {
         "api/**/*": {

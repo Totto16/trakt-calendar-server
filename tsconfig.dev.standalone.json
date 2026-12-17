@@ -5,6 +5,9 @@
       "@platform/db": [
         "./src/platform/standalone/db.ts"
       ],
+      "@platform/node": [
+        "./src/platform/standalone/node.ts"
+      ],
       "@generated/prisma/client": [
         "./src/generated/prisma/client.ts"
       ],

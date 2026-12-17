@@ -5,6 +5,9 @@
       "@platform/db": [
         "./src/platform/vercel/db.ts"
       ],
+      "@platform/node": [
+        "./src/platform/vercel/node.ts"
+      ],
       "@generated/prisma/client": [
         "./src/generated/prisma/client.ts"
       ],

@@ -1,10 +1,10 @@
 // api/v2/auth/start.ts
-import type { VercelRequest, VercelResponse } from '@vercel/node';
+import type { Request, Response } from '@platform/node';
 import { createCodeVerifier, getCodeChallenge, getConnectUserUrl } from '@services/trakt';
 import { initializeGlobals } from '@utils/globals';
 import { prisma, type AuthState } from '@platform/db';
 
-export default async function handler(req: VercelRequest, res: VercelResponse): Promise<VercelResponse> {
+export default async function handler(req: Request, res: Response): Promise<Response> {
 	try {
 		if (!process.env.HOSTNAME) {
 			throw new Error('Missing HOSTNAME');

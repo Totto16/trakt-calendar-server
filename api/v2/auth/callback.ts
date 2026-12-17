@@ -1,5 +1,5 @@
 // api/v2/auth/callback.ts
-import type { VercelRequest, VercelResponse } from '@vercel/node';
+import type { Request, Response } from '@platform/node';
 import { getTokenFromCode, getTraktUserInfo, type UserInfo } from '@services/trakt';
 import { fixDate } from '@utils/date';
 import { NeonDbError } from '@neondatabase/serverless';
@@ -50,7 +50,7 @@ async function getExistingUserICalUrl(trakt_user: UserInfo | null): Promise<stri
 	}
 }
 
-export default async function handler(req: VercelRequest, res: VercelResponse): Promise<VercelResponse> {
+export default async function handler(req: Request, res: Response): Promise<Response> {
 	let auth_state: AuthState | null = null;
 	let trakt_user: UserInfo | null = null;
 

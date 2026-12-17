@@ -1,5 +1,5 @@
 // api/v2/cron.ts
-import type { VercelRequest, VercelResponse } from '@vercel/node';
+import type { Request, Response } from '@platform/node';
 import { prisma, TraktType, type AuthState, type TraktCache, type TraktEpisodeMap, type TraktTranslateCache, type User } from '@platform/db';
 import { refreshDataForUser, type RefreshDataEntry } from '@utils/fetch';
 import { addToDate, addToDateFrac, type TimeRange } from '@utils/date';
@@ -278,7 +278,7 @@ interface CronResultData {
 	options: { force: boolean };
 }
 
-export default async function handler(req: VercelRequest, res: VercelResponse): Promise<VercelResponse> {
+export default async function handler(req: Request, res: Response): Promise<Response> {
 	const startTime = new Date();
 
 	try {
