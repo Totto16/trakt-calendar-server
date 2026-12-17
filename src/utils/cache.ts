@@ -2,7 +2,7 @@ import { AxiosError } from "axios"
 import { getEpisodeTranslations, getMovieTranslations, getShowTranslations, getSummaryEpisode, getSummaryMovie, getSummaryShow, to_bigint, type EpisodeSummary, type EpisodeTranslation, type EpisodeTranslations, type Movie, type MovieSummary, type MovieTranslation, type MovieTranslations, type Show, type ShowSummary, type ShowTranslation, type ShowTranslations, type TraktId } from "../services/trakt"
 import { getTraktCacheEntryFor, getTraktTranslateCacheEntryFor, setTraktCacheEntryFor, setTraktTranslateCacheEntryFor, type SummaryFor, type TranslationsFor } from "./blob"
 import { addToDateFrac, type TimeRange } from "./date"
-import { prisma, type TraktCache, type TraktEpisodeMap, type TraktTranslateCache, TraktType } from "./db"
+import { type CalendarInfo, prisma, type TraktCache, type TraktEpisodeMap, type TraktTranslateCache, TraktType } from "./db"
 
 
 async function getCachedEntries<T extends TraktType>(type: T, ids: Set<TraktId>): Promise<Map<TraktId, SummaryFor<T>>> {
@@ -346,6 +346,7 @@ interface AllShowTranslation {
 export interface TranslatedShow {
     show: AnyShow
     translations: AllShowTranslation | null
+    info: CalendarInfo | null
 }
 
 
@@ -354,6 +355,7 @@ export type AnyMovie = Movie | ExtendedMovie
 export interface TranslatedMovie {
     movie: AnyMovie
     translation: MovieTranslation | null
+    info: CalendarInfo | null
 }
 
 
@@ -405,6 +407,24 @@ function getTranslationForLanguage<T extends HasLanguage>(language: string, entr
     return null;
 }
 
+async function getCalendarInfoFor(ids: TraktId[]): Promise<Map<TraktId, CalendarInfo>> {
+
+    const entries: CalendarInfo[] = await prisma.calendarInfo.findMany({
+        where: {
+            trakt_id: {
+                in: ids
+            }
+        }
+    })
+
+    const map = new Map<TraktId, CalendarInfo>(
+        entries.map(entry => [entry.trakt_id, entry])
+    );
+
+    return map
+
+}
+
 export async function extendEntries(originalShows: Show[], originalMovies: Movie[], options: ExtendOptions): Promise<[TranslatedShow[], TranslatedMovie[]]> {
 
 
@@ -440,7 +460,13 @@ export async function extendEntries(originalShows: Show[], originalMovies: Movie
     }
 
     // persist map for later usage (especially in cronjobs), we don't await it here, as nothing depends on this, we eventually await it, so that it is finished until the end
-    const persistMap = persistEpisodeMap(episodesMap)
+    const persistMapPromise: Promise<void> = persistEpisodeMap(episodesMap)
+
+    // get the info for every needed if (movie and episode, we don't await it here, just start it here, it is awaited when needed)
+    const [episodeCalendarInfoPromise, movieCalendarInfoPromise] = [
+        getCalendarInfoFor([...need.entry.movie]),
+        getCalendarInfoFor([...need.entry.episode]),
+    ]
 
     // get already cached entries
 
@@ -583,6 +609,10 @@ export async function extendEntries(originalShows: Show[], originalMovies: Movie
 
     }
 
+    // now we need that info. so await it
+    const [episodeCalendarInfo, movieCalendarInfo] = await Promise.all([episodeCalendarInfoPromise, movieCalendarInfoPromise])
+
+
     const shows: TranslatedShow[] = []
     const movies: TranslatedMovie[] = []
 
@@ -611,9 +641,12 @@ export async function extendEntries(originalShows: Show[], originalMovies: Movie
 
             const showTranslationEntry = getTranslationForLanguage(options.language, cachedShowTranslations.get(show_id) ?? null)
             const episodeTranslationEntry = getTranslationForLanguage(options.language, cachedEpisodeTranslations.get(episode_id) ?? null)
+
             const translations: AllShowTranslation | null = { episode: episodeTranslationEntry, show: showTranslationEntry }
 
-            shows.push({ show: showImpl, translations })
+            const info: CalendarInfo | null = episodeCalendarInfo.get(episode_id) ?? null
+
+            shows.push({ show: showImpl, translations, info })
 
 
         }
@@ -639,15 +672,16 @@ export async function extendEntries(originalShows: Show[], originalMovies: Movie
 
             const translation: MovieTranslation | null = getTranslationForLanguage(options.language, cachedMovieTranslations.get(movie_id) ?? null)
 
+            const info: CalendarInfo | null = movieCalendarInfo.get(movie_id) ?? null
 
-            movies.push({ movie: movieImpl, translation })
+            movies.push({ movie: movieImpl, translation, info })
 
         }
 
     }
 
     // wait until this is finished
-    await persistMap
+    await persistMapPromise
 
     return [shows, movies]
 }

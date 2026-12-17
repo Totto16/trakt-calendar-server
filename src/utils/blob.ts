@@ -43,7 +43,7 @@ async function markAsChangedCache(trakt_id: TraktId): Promise<void> {
     ])
 }
 
-async function updateCalendarInfoOnChange(trakt_id: TraktId) {
+async function updateCalendarInfoOnChange(trakt_id: TraktId): Promise<void> {
 
     // NOTE: not using upsert on purpose
 
@@ -67,12 +67,7 @@ async function updateCalendarInfoOnChange(trakt_id: TraktId) {
                 last_updated: new Date()
             }
         })
-
-
     });
-
-
-
 }
 
 async function updateArrayBlob<T>(pathname: string, array: T[], idFn: (entry: T) => TraktIdRaw | null | undefined): Promise<UpdateStats> {
@@ -160,7 +155,7 @@ function getMovieId(movie: Movie): TraktIdRaw | null | undefined {
     return movie.movie.ids.trakt
 }
 
-function getShowId(show: Show): TraktIdRaw | null | undefined {
+function getEpisodeId(show: Show): TraktIdRaw | null | undefined {
     return show.episode.ids.trakt
 }
 
@@ -169,7 +164,7 @@ export async function addNewEntries(user: User, entries: [Show[], Movie[]]): Pro
     const { episodesFile, moviesFile } = getUserFilenames(user);
 
     const result = await Promise.all([
-        updateArrayBlob<Show>(episodesFile, shows, getShowId),
+        updateArrayBlob<Show>(episodesFile, shows, getEpisodeId),
         updateArrayBlob<Movie>(moviesFile, movies, getMovieId)
     ])
 

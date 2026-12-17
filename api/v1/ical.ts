@@ -24,7 +24,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
             fetchMyTraktCalendar<"movies">(token, 'movies', numDays),
         ])
 
-        const ics = generateCalendar(shows.map((show) => ({ show, translations: null })), movies.map((movie) => ({ movie, translation: null })), null)
+        const ics = generateCalendar(shows.map((show) => ({ show, translations: null, info: null })), movies.map((movie) => ({ movie, translation: null, info: null })), null)
 
         res.setHeader('Content-Type', 'text/calendar; charset=utf-8')
         res.setHeader('Cache-Control', 'public, max-age=3600')
