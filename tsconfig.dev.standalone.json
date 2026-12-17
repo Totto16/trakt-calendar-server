@@ -2,8 +2,32 @@
   "extends": "./tsconfig.dev.template.json",
   "compilerOptions": {
     "paths": {
-      "@platform": [
-        "./src/platform/standalone"
+      "@platform/db": [
+        "./src/platform/standalone/db.ts"
+      ],
+      "@generated/prisma/client": [
+        "./src/generated/prisma/client.ts"
+      ],
+      "@services/trakt": [
+        "./src/services/trakt.ts"
+      ],
+      "@utils/ical": [
+        "./src/utils/ical.ts"
+      ],
+      "@utils/globals": [
+        "./src/utils/globals.ts"
+      ],
+      "@utils/cache": [
+        "./src/utils/cache.ts"
+      ],
+      "@utils/fetch": [
+        "./src/utils/fetch.ts"
+      ],
+      "@utils/blob": [
+        "./src/utils/blob.ts"
+      ],
+      "@utils/date": [
+        "./src/utils/date.ts"
       ]
     }
   }
