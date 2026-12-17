@@ -6,7 +6,7 @@ async function main(): Promise<void> {
 
 	await esbuild.build({
 		entryPoints: target === 'vercel' ? ['api/**'] : [`./src/platform/${target}/index.ts`],
-		entryNames: target === 'vercel' ? 'api/[dir]/[name]' : 'index.js',
+		entryNames: target === 'vercel' ? '[dir]/[name]' : 'index.js',
 		bundle: true,
 		sourcemap: false,
 		minify: true,
@@ -18,7 +18,7 @@ async function main(): Promise<void> {
 			'@platform/db': `./src/platform/${target}/db.ts`,
 			'@generated/prisma/client': './src/generated/prisma/client.ts',
 		},
-		outdir: 'dist',
+		outdir: target === 'vercel' ? 'api' : 'dist',
 		tsconfig: `./tsconfig.dev.${target}.json`,
 	});
 }
