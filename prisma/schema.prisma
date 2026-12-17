@@ -114,3 +114,13 @@ model TraktTranslateCache {
     @@map("trakt_translate_cache")
     @@schema("public")
 }
+
+model CalendarInfo {
+    trakt_id BigInt @id
+
+    sequence     Int
+    last_updated DateTime @default(now()) @db.Timestamptz(6)
+
+    @@map("calendar_info")
+    @@schema("public")
+}
