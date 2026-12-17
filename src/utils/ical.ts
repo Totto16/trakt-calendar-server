@@ -208,7 +208,7 @@ export function generateCalendar(shows: TranslatedShow[], movies: TranslatedMovi
 
   const showCategory = new ICalCategory({ name: "SHOW" })
 
-  for (const { show, translations } of shows) {
+  for (const { show, translations, info } of shows) {
     if (isExtendedShow(show)) {
 
       const trakt_id = to_bigint(show.original.episode.ids.trakt)
@@ -242,7 +242,7 @@ export function generateCalendar(shows: TranslatedShow[], movies: TranslatedMovi
           episode: hasTranslation("title", show.original.episode, translations?.episode ?? null) ? language : null,
           show: hasTranslation("title", show.original.show, translations?.show ?? null) ? language : null
         },
-        info: null,
+        info,
         trakt_id
       }, showCategory)
     } else {
@@ -268,7 +268,7 @@ export function generateCalendar(shows: TranslatedShow[], movies: TranslatedMovi
           episode: hasTranslation("title", show.episode, translations?.episode ?? null) ? language : null,
           show: hasTranslation("title", show.show, translations?.show ?? null) ? language : null
         },
-        info: null,
+        info,
         trakt_id
       }, showCategory)
 
@@ -279,7 +279,7 @@ export function generateCalendar(shows: TranslatedShow[], movies: TranslatedMovi
 
   const movieCategory = new ICalCategory({ name: "MOVIE" })
 
-  for (const { movie, translation } of movies) {
+  for (const { movie, translation, info } of movies) {
     if (isExtendedMovie(movie)) {
 
       const trakt_id = to_bigint(movie.original.movie.ids.trakt)
@@ -304,7 +304,7 @@ export function generateCalendar(shows: TranslatedShow[], movies: TranslatedMovi
         url,
         movie: { title: translate("title", movie.original.movie, translation), },
         translated: hasTranslation("title", movie.original.movie, translation) ? language : null,
-        info: null,
+        info,
         trakt_id
       }, movieCategory)
 
@@ -320,7 +320,7 @@ export function generateCalendar(shows: TranslatedShow[], movies: TranslatedMovi
         images: null,
         url: null, movie: { title: translate("title", movie.movie, translation), },
         translated: hasTranslation("title", movie.movie, translation) ? language : null,
-        info: null,
+        info,
         trakt_id
       }, movieCategory)
 
