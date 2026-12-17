@@ -2,3 +2,8 @@ allowBuilds:
   '@prisma/engines': true
   esbuild: true
   prisma: true
+minimumReleaseAgeExclude:
+  - '@vercel/build-utils@15.14.2'
+  - '@vercel/error-utils@2.2.4'
+  - '@vercel/node@41.0.2'
+  - '@vercel/static-config@3.4.7'
