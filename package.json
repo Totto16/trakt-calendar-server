@@ -15,7 +15,7 @@
     "compile:standalone": "pnpm run typecheck:standalone && pnpm run transpile:standalone",
     "build:static": "ts-node --project ./tsconfig.cli.json ./cli/static.ts",
     "build:package": "ts-node --project ./tsconfig.cli.json ./cli/package.ts",
-    "build:vercel": "pnpm run build:db && pnpm run push:db && pnpm run build:static && pnpm run prepare:vercel",
+    "build:vercel": "pnpm run build:db && pnpm run build:package && pnpm run push:db && pnpm run build:static && pnpm run prepare:vercel",
     "build:standalone": "pnpm run build:db && pnpm run build:package && pnpm run compile:standalone && pnpm run push:db && pnpm run build:static",
     "lint": "eslint .",
     "lint:vercel": "pnpm run lint && pnpm run prettier && pnpm run typecheck:vercel",
