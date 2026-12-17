@@ -13,7 +13,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   const startTime = new Date()
 
   try {
-    const { secret, user_id, force, language } = req.query
+    const { secret, user_id, force: force_raw, language: language_raw } = req.query
 
     if (!secret || typeof secret !== 'string') {
       return res.status(400).send('Missing or invalid secret')
@@ -23,14 +23,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       return res.status(400).send('Missing or invalid id')
     }
 
-    if (language && typeof language !== 'string') {
+    if (language_raw && typeof language_raw !== 'string') {
       return res.status(400).send('Invalid days parameter')
     }
 
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-    const lang = language ?? DEFAULT_LANGUAGE;
+    const language = language_raw ?? DEFAULT_LANGUAGE;
 
-    if (!isValidLanguage(lang)) {
+    if (!isValidLanguage(language)) {
       return res.status(400).send('Invalid language parameter')
     }
 
@@ -52,6 +52,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       return res.status(401).send('Invalid credentials')
     }
 
+    const force = !!force_raw;
+
     if (force) {
 
       const { days = '30' } = req.query
@@ -62,14 +64,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       }
 
 
-      await refreshDataForUser(user, daysNum, force === "refresh_token")
+      await refreshDataForUser(user, daysNum, force_raw === "refresh_token")
     }
 
     const [originalShows, originalMovies] = await getAllEntries(user)
 
-    const [shows, movies] = await extendEntries(originalShows, originalMovies, { language: lang, start: startTime, runtime: { range: "sec", amount: maxDuration } })
+    const [shows, movies] = await extendEntries(originalShows, originalMovies, { language, start: startTime, runtime: { range: "sec", amount: maxDuration } })
 
-    const ics = generateCalendar(shows, movies, { language: lang, user })
+    const ics = generateCalendar(shows, movies, { language, user })
 
     res.setHeader('Content-Type', 'text/calendar; charset=utf-8')
     res.setHeader('Cache-Control', 'public, max-age=3600')

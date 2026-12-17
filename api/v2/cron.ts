@@ -276,6 +276,12 @@ interface CronJob<T> {
   name: string
 }
 
+interface CronResultData {
+  stats: GlobalStats,
+  jobs: Record<string, unknown>
+  options: { force: boolean }
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<VercelResponse> {
 
   const startTime = new Date()
@@ -293,7 +299,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       return res.status(401).send('Unauthorized');
     }
 
-    const { days = '30' } = req.query
+    const { days = '30', force: force_raw } = req.query
+
+    const force = !!force_raw;
 
     const daysNum = Number(days)
     if (Number.isNaN(daysNum) || daysNum <= 0) {
@@ -321,7 +329,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
 
     const promise_data: unknown[] = await Promise.all(cronjobs.map(cronjob => cronjob.promise))
 
-    const data: { stats: GlobalStats, jobs: Record<string, unknown> } = { stats: global_stats, jobs: {} }
+    const data: CronResultData = {
+      stats: global_stats,
+      jobs: {},
+      options: {
+        force
+      }
+    }
 
     for (let i = 0; i < cronjobs.length; ++i) {
       data.jobs[cronjobs[i].name] = promise_data[i]
