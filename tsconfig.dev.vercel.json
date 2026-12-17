@@ -25,6 +25,9 @@
       ],
       "@utils/blob": [
         "./src/utils/blob.ts"
+      ],
+      "@utils/date": [
+        "./src/utils/date.ts"
       ]
     }
   }
