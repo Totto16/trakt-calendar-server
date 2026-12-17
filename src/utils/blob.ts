@@ -2,7 +2,7 @@
 
 import { get, put } from '@vercel/blob';
 import { to_bigint, type EpisodeSummary, type EpisodeTranslations, type Movie, type MovieSummary, type MovieTranslations, type Show, type ShowSummary, type ShowTranslations, type TraktId, type TraktIdRaw } from '../services/trakt';
-import { prisma, type TraktType, type User } from '@platform/db';
+import { prisma, type TraktType, type User } from '@helper/platform/db';
 
 function getUserFilenames(user: User): { episodesFile: string; moviesFile: string } {
 	return {

@@ -3,7 +3,7 @@ import ical, { ICalCategory, ICalEventClass, type ICalCalendar } from 'ical-gene
 import dayjs from 'dayjs';
 import { isExtendedShow, isExtendedMovie, type TranslatedShow, type TranslatedMovie } from './cache';
 import { to_bigint, type TraktId } from '../services/trakt';
-import type { CalendarInfo, User } from '@platform/db';
+import type { CalendarInfo, User } from '@helper/platform/db';
 import { packageInfo } from '../package';
 
 const COLOR_OLD = '#9e49c3';

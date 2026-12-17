@@ -22,7 +22,7 @@ import {
 } from '../services/trakt';
 import { getTraktCacheEntryFor, getTraktTranslateCacheEntryFor, setTraktCacheEntryFor, setTraktTranslateCacheEntryFor, type SummaryFor, type TranslationsFor } from './blob';
 import { addToDateFrac, type TimeRange } from './date';
-import { type CalendarInfo, prisma, type TraktCache, type TraktEpisodeMap, type TraktTranslateCache, TraktType } from '@platform/db';
+import { type CalendarInfo, prisma, type TraktCache, type TraktEpisodeMap, type TraktTranslateCache, TraktType } from '@helper/platform/db';
 
 async function getCachedEntries<T extends TraktType>(type: T, ids: Set<TraktId>): Promise<Map<TraktId, SummaryFor<T>>> {
 	const entries: TraktCache[] = await prisma.traktCache.findMany({

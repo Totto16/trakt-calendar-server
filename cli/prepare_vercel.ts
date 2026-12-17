@@ -1,6 +1,5 @@
 import { unlink, copyFile, readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
-import esbuild from 'esbuild';
 
 type Paths = Record<string, string>;
 
@@ -26,8 +25,8 @@ async function getPaths(tsconfig: string): Promise<Paths> {
 	return result;
 }
 
-async function generatePath(name: string, file: string, paths: Paths): Promise<void> {
-	await esbuild.build({
+async function generatePath(_name: string, _file: string, _paths: Paths): Promise<void> {
+	/* 	await esbuild.build({
 		entryPoints: [file],
 		entryNames: name,
 		bundle: true,
@@ -39,8 +38,13 @@ async function generatePath(name: string, file: string, paths: Paths): Promise<v
 		target: ['node24'],
 		alias: paths,
 		outdir: 'api',
-		tsconfig: `./tsconfig.json`,
-	});
+		tsconfigRaw: `{
+"extends": "./tsconfig.json",
+"compilerOptions": {
+		
+	}
+}`,
+	}); */
 }
 
 async function main(): Promise<void> {

@@ -15,8 +15,7 @@ async function main(): Promise<void> {
 		packages: 'external',
 		target: ['node24'],
 		alias: {
-			'@platform/db': `./src/platform/${target}/db.ts`,
-			'@generated/prisma/client': './src/generated/prisma/client.ts',
+			'@helper/platform/db': `./src/platform/${target}/db.ts`,
 		},
 		outdir: target === 'vercel' ? 'api' : 'dist',
 		tsconfig: `./tsconfig.dev.${target}.json`,

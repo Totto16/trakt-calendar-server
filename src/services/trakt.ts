@@ -1,7 +1,7 @@
 // src/services/trakt.ts
 import axios, { type RawAxiosRequestHeaders } from 'axios';
 import { global_stats } from '../utils/globals';
-import type { TraktCache } from '@platform/db';
+import type { TraktCache } from '@helper/platform/db';
 import { packageInfo } from '../package';
 
 const TRAKT_API = 'https://api.trakt.tv';
