@@ -1,12 +1,13 @@
 // api/v2/cron.ts
-import type { Request, Response } from '@platform/node';
+import type { Request, Response, OptionalQuery } from '@platform/node';
 import { prisma, TraktType, type AuthState, type TraktCache, type TraktEpisodeMap, type TraktTranslateCache, type User } from '@platform/db';
-import { refreshDataForUser, type RefreshDataEntry } from '@utils/fetch';
-import { addToDate, addToDateFrac, type TimeRange } from '@utils/date';
-import { processEntries, processTranslationEntries, updateTraktCacheEntryFor, updateTraktTranslateCacheEntryFor, type EntryResult, type EpisodeData, type FillOptionsEntry, type FillOptionsTranslation } from '@utils/cache';
-import { global_stats, initializeGlobals, type GlobalStats } from '@utils/globals';
-import { type TraktId } from '@services/trakt';
-import type { SummaryFor, TranslationsFor } from '@utils/blob';
+
+import { refreshDataForUser, type RefreshDataEntry } from '../../src/utils/fetch';
+import { addToDate, addToDateFrac, type TimeRange } from '../../src/utils/date';
+import { processEntries, processTranslationEntries, updateTraktCacheEntryFor, updateTraktTranslateCacheEntryFor, type EntryResult, type EpisodeData, type FillOptionsEntry, type FillOptionsTranslation } from '../../src/utils/cache';
+import { global_stats, initializeGlobals, type GlobalStats } from '../../src/utils/globals';
+import { type TraktId } from '../../src/services/trakt';
+import type { SummaryFor, TranslationsFor } from '../../src/utils/blob';
 
 interface RefreshData {
 	users: Record<number, RefreshDataEntry>;
@@ -293,7 +294,7 @@ export default async function handler(req: Request, res: Response): Promise<Resp
 			return res.status(401).send('Unauthorized');
 		}
 
-		const { days = '30', force: force_raw } = req.query;
+		const { days = '30', force: force_raw } = req.query as OptionalQuery;
 
 		const force = !!force_raw;
 

@@ -1,10 +1,11 @@
 // api/v2/auth/start.ts
 import type { Request, Response } from '@platform/node';
-import { createCodeVerifier, getCodeChallenge, getConnectUserUrl } from '@services/trakt';
-import { initializeGlobals } from '@utils/globals';
 import { prisma, type AuthState } from '@platform/db';
 
-export default async function handler(req: Request, res: Response): Promise<Response> {
+import { createCodeVerifier, getCodeChallenge, getConnectUserUrl } from '../../../src/services/trakt';
+import { initializeGlobals } from '../../../src/utils/globals';
+
+export default async function handler(_req: Request, res: Response): Promise<Response> {
 	try {
 		if (!process.env.HOSTNAME) {
 			throw new Error('Missing HOSTNAME');

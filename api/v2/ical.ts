@@ -1,18 +1,23 @@
 // api/v2/ical.ts
 import { prisma } from '@platform/db';
-import { DEFAULT_LANGUAGE, generateCalendar } from '@utils/ical';
-import { getAllEntries } from '@utils/blob';
-import type { Request, Response } from '@platform/node';
-import { refreshDataForUser } from '@utils/fetch';
-import { isValidLanguage } from '@services/trakt';
-import { extendEntries } from '@utils/cache';
-import { initializeGlobals } from '@utils/globals';
+import type { Request, Response, OptionalQuery } from '@platform/node';
+
+import { DEFAULT_LANGUAGE, generateCalendar } from '../../src/utils/ical';
+import { getAllEntries } from '../../src/utils/blob';
+import { refreshDataForUser } from '../../src/utils/fetch';
+import { isValidLanguage } from '../../src/services/trakt';
+import { extendEntries } from '../../src/utils/cache';
+import { initializeGlobals } from '../../src/utils/globals';
+
+function isStringORUndefined(inp: string[] | string | undefined): inp is string | undefined {
+	return inp === undefined || typeof inp == 'string';
+}
 
 export default async function handler(req: Request, res: Response): Promise<Response> {
 	const startTime = new Date();
 
 	try {
-		const { secret, user_id, force: force_raw, language: language_raw } = req.query;
+		const { secret, user_id, force: force_raw, language: language_raw } = req.query as OptionalQuery;
 
 		if (!secret || typeof secret !== 'string') {
 			return res.status(400).send('Missing or invalid secret');
@@ -22,11 +27,10 @@ export default async function handler(req: Request, res: Response): Promise<Resp
 			return res.status(400).send('Missing or invalid id');
 		}
 
-		if (language_raw && typeof language_raw !== 'string') {
-			return res.status(400).send('Invalid days parameter');
+		if (!isStringORUndefined(language_raw)) {
+			return res.status(400).send('Invalid language parameter');
 		}
 
-		// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
 		const language = language_raw ?? DEFAULT_LANGUAGE;
 
 		if (!isValidLanguage(language)) {
@@ -54,7 +58,7 @@ export default async function handler(req: Request, res: Response): Promise<Resp
 		const force = !!force_raw;
 
 		if (force) {
-			const { days = '30' } = req.query;
+			const { days = '30' } = req.query as OptionalQuery;
 
 			const daysNum = Number(days);
 			if (Number.isNaN(daysNum) || daysNum <= 0) {

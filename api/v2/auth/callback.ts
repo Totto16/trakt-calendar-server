@@ -1,13 +1,14 @@
 // api/v2/auth/callback.ts
-import type { Request, Response } from '@platform/node';
-import { getTokenFromCode, getTraktUserInfo, type UserInfo } from '@services/trakt';
-import { fixDate } from '@utils/date';
+import type { Request, Response, OptionalQuery } from '@platform/node';
+import { prisma, type AuthState, type User } from '@platform/db';
+
+import { getTokenFromCode, getTraktUserInfo, type UserInfo } from '../../../src/services/trakt';
+import { fixDate } from '../../../src/utils/date';
 import { NeonDbError } from '@neondatabase/serverless';
 import { AxiosError } from 'axios';
-import { initializeGlobals } from '@utils/globals';
-import { prisma, type AuthState, type User } from '@platform/db';
+import { initializeGlobals } from '../../../src/utils/globals';
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/client';
-import { DEFAULT_LANGUAGE } from '@utils/ical';
+import { DEFAULT_LANGUAGE } from '../../../src/utils/ical';
 
 function getUserSecret(): string {
 	function generateRandomString(length: number): string {
@@ -59,7 +60,7 @@ export default async function handler(req: Request, res: Response): Promise<Resp
 			throw new Error('Missing HOSTNAME');
 		}
 
-		const { code, state } = req.query;
+		const { code, state } = req.query as OptionalQuery;
 
 		if (!code || typeof code !== 'string') {
 			return res.status(400).send('Missing or invalid code');

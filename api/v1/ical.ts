@@ -1,12 +1,13 @@
 // api/v1/ical.ts
-import type { Request, Response } from '@platform/node';
-import { fetchMyTraktCalendar, type Movie, type Show } from '@services/trakt';
-import { generateCalendar } from '@utils/ical';
-import { initializeGlobals } from '@utils/globals';
+import type { Request, Response, OptionalQuery } from '@platform/node';
+
+import { fetchMyTraktCalendar, type Movie, type Show } from '../../src/services/trakt';
+import { generateCalendar } from '../../src/utils/ical';
+import { initializeGlobals } from '../../src/utils/globals';
 
 export default async function handler(req: Request, res: Response): Promise<Response> {
 	try {
-		const { token, days = '30' } = req.query;
+		const { token, days = '30' } = req.query as OptionalQuery;
 
 		if (!token || typeof token !== 'string') {
 			return res.status(400).send('Missing or invalid token');
