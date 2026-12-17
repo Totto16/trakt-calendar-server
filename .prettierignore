@@ -4,3 +4,9 @@ dist
 node_modules
 src/generated/
 package.ts
+.prettierrc
+package.json
+static/
+*.json
+*.md
+*.yaml
