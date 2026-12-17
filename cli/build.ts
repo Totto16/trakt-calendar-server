@@ -1,16 +1,29 @@
 // build.ts
 import esbuild from "esbuild";
 
-const target = process.env.TARGET ?? "standalone";
 
-await esbuild.build({
-  entryPoints: ["src/index.ts"],
-  bundle: true,
-  platform: "node",
-  alias: {
-    "@db": target === "vercel"
-      ? "./src/db/vercel.ts"
-      : "./src/db/standalone.ts",
-  },
-  outdir: "dist",
-});
+async function main(): Promise<void> {
+    const target = process.env.TARGET ?? "standalone";
+
+    await esbuild.build({
+        entryPoints: ["api/**"],
+        entryNames: 'api/[dir]/[name]',
+        bundle: true,
+        sourcemap: false,
+        minify: true,
+        treeShaking: true,
+        platform: "node",
+        packages: "external",
+        target: ['node24'],
+        alias: {
+            "@platform/db": `./src/platform/${target}/db.ts`,
+            "@generated/prisma/client":
+                "./src/generated/prisma/client.ts"
+        },
+        outdir: "dist",
+        tsconfig: `./tsconfig.dev.${target}.json`
+    });
+
+}
+
+void main()

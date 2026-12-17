@@ -7,7 +7,7 @@
     "dev:server": "vercel dev",
     "build:db": "pnpm exec prisma generate",
     "push:db": "pnpm exec prisma db push",
-    "build:compile:vercel": "tsc -p ./tsconfig.dev.vercel.json",
+    "build:compile:vercel": "TARGET=vercel ts-node --project ./tsconfig.cli.json ./cli/build.ts",
     "build:static": "ts-node --project ./tsconfig.cli.json ./cli/static.ts",
     "build:package": "ts-node --project ./tsconfig.cli.json ./cli/package.ts",
     "build:vercel": "pnpm run build:db && pnpm run build:package && pnpm run build:compile:vercel && pnpm run push:db && pnpm run build:static",
