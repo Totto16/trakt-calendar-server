@@ -1,0 +1,14 @@
+{
+  "name": "@platform",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {},
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "private": true,
+  "exports": {
+    "./db": "./src/db.ts",
+    "./node": "./src/node.ts"
+  }
+}
