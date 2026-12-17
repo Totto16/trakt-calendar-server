@@ -6,8 +6,8 @@ async function main(): Promise<void> {
     const target = process.env.TARGET ?? "standalone";
 
     await esbuild.build({
-        entryPoints: ["api/**"],
-        entryNames: 'api/[dir]/[name]',
+        entryPoints: target === "vercel" ? ["api/**"] : [`./src/platform/${target}/index.ts`],
+        entryNames: target === "vercel" ? 'api/[dir]/[name]' : "index.js",
         bundle: true,
         sourcemap: false,
         minify: true,
