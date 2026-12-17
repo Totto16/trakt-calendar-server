@@ -45,29 +45,19 @@ async function markAsChangedCache(trakt_id: TraktId): Promise<void> {
 
 async function updateCalendarInfoOnChange(trakt_id: TraktId): Promise<void> {
 
-    // NOTE: not using upsert on purpose
-
-    await prisma.$transaction(async (tx) => {
-        const info: CalendarInfo | null = await tx.calendarInfo.findUnique({ where: { trakt_id } })
-        if (info == null) {
-            return await prisma.calendarInfo.create({
-                data: {
-                    trakt_id,
-                    sequence: 0,
-                }
-            })
-        }
-
-        return await prisma.calendarInfo.update({
-            where: {
-                trakt_id
-            },
-            data: {
-                sequence: info.sequence + 1,
-                last_updated: new Date()
+    await prisma.calendarInfo.upsert({
+        where: { trakt_id },
+        create: {
+            trakt_id,
+            sequence: 0,
+        },
+        update: {
+            last_updated: new Date(),
+            sequence: {
+                increment: 1
             }
-        })
-    });
+        }
+    })
 }
 
 async function updateArrayBlob<T>(pathname: string, array: T[], idFn: (entry: T) => TraktIdRaw | null | undefined): Promise<UpdateStats> {
