@@ -27,7 +27,8 @@ export default defineConfig([
         "varsIgnorePattern": "^_",
         "caughtErrorsIgnorePattern": "^_",
         "destructuredArrayIgnorePattern": "^_",
-      }]
+      }],
+      "@typescript-eslint/explicit-function-return-type": "error"
     }
 
   }

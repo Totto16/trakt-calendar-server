@@ -429,7 +429,7 @@ export interface CodeChallenge {
 export function createCodeVerifier(): CodeVerifier {
   // A random string of 43-128 characters from A-Z, a-z, 0-9, and -._~.
 
-  function generateRandomString(length = 43) {
+  function generateRandomString(length = 43): string {
     const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~";
     const randomValues = crypto.getRandomValues(new Uint8Array(length));
 
