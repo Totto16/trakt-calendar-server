@@ -1,13 +1,13 @@
 // api/user.ts
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { getTokenFromCode, getTraktUserInfo, type UserInfo } from "../../../src/services/trakt";
-import { fixDate } from "../../../src/utils/date";
+import { getTokenFromCode, getTraktUserInfo, type UserInfo } from "@services/trakt";
+import { fixDate } from "@utils/date";
 import { NeonDbError } from "@neondatabase/serverless";
 import { AxiosError } from "axios";
-import { initializeGlobals } from "../../../src/utils/globals";
+import { initializeGlobals } from "@utils/globals";
 import { prisma, type AuthState, type User } from "@platform/db";
 import { PrismaClientKnownRequestError } from "@prisma/client/runtime/client";
-import { DEFAULT_LANGUAGE } from "../../../src/utils/ical";
+import { DEFAULT_LANGUAGE } from "@utils/ical";
 
 
 function getUserSecret(): string {

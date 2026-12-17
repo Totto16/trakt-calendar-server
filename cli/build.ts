@@ -6,8 +6,8 @@ async function main(): Promise<void> {
     const target = process.env.TARGET ?? "standalone";
 
     await esbuild.build({
-        entryPoints: ["api/**"],
-        entryNames: 'api/[dir]/[name]',
+        entryPoints: ["api/**", "src/utils/**", "src/services/**"],
+        entryNames: '[dir]/[name]',
         bundle: true,
         sourcemap: false,
         minify: true,
@@ -20,6 +20,7 @@ async function main(): Promise<void> {
             "@generated/prisma/client":
                 "./src/generated/prisma/client.ts"
         },
+        external: ["src/utils/*", "src/services/*"],
         outdir: "dist",
         tsconfig: `./tsconfig.dev.${target}.json`
     });

@@ -1,8 +1,8 @@
 // api/ical.ts
 import type { VercelRequest, VercelResponse } from '@vercel/node'
-import { fetchMyTraktCalendar, type Movie, type Show } from '../../src/services/trakt'
-import { generateCalendar } from '../../src/utils/ical'
-import { initializeGlobals } from '../../src/utils/globals'
+import { fetchMyTraktCalendar, type Movie, type Show } from '@services/trakt'
+import { generateCalendar } from '@utils/ical'
+import { initializeGlobals } from '@utils/globals'
 
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<VercelResponse> {
     try {

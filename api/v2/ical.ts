@@ -1,12 +1,12 @@
 // api/ical.ts
 import { prisma } from "@platform/db";
-import { DEFAULT_LANGUAGE, generateCalendar } from '../../src/utils/ical'
-import { getAllEntries } from '../../src/utils/blob'
+import { DEFAULT_LANGUAGE, generateCalendar } from '@utils/ical'
+import { getAllEntries } from '@utils/blob'
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { refreshDataForUser } from '../../src/utils/fetch';
-import { isValidLanguage } from '../../src/services/trakt';
-import { extendEntries } from '../../src/utils/cache';
-import { initializeGlobals } from '../../src/utils/globals';
+import { refreshDataForUser } from '@utils/fetch';
+import { isValidLanguage } from '@services/trakt';
+import { extendEntries } from '@utils/cache';
+import { initializeGlobals } from '@utils/globals';
 
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<VercelResponse> {
 

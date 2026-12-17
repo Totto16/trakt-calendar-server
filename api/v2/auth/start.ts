@@ -1,7 +1,7 @@
 // api/user.ts
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { createCodeVerifier, getCodeChallenge, getConnectUserUrl } from "../../../src/services/trakt";
-import { initializeGlobals } from "../../../src/utils/globals";
+import { createCodeVerifier, getCodeChallenge, getConnectUserUrl } from "@services/trakt";
+import { initializeGlobals } from "@utils/globals";
 import { prisma, type AuthState } from "@platform/db";
 
 
