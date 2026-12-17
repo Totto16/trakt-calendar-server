@@ -12,7 +12,10 @@ export default defineConfig([
   {
     languageOptions: {
       parserOptions: {
-        projectService: true,
+        project: ["./tsconfig.web.json",
+          "./tsconfig.dev.vercel.json", "./tsconfig.dev.standalone.json"
+          , "./tsconfig.cli.json"]
+        ,
       },
     },
   },
