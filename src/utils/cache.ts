@@ -464,8 +464,8 @@ export async function extendEntries(originalShows: Show[], originalMovies: Movie
 
     // get the info for every needed if (movie and episode, we don't await it here, just start it here, it is awaited when needed)
     const [episodeCalendarInfoPromise, movieCalendarInfoPromise] = [
-        getCalendarInfoFor([...need.entry.movie]),
         getCalendarInfoFor([...need.entry.episode]),
+        getCalendarInfoFor([...need.entry.movie]),
     ]
 
     // get already cached entries
