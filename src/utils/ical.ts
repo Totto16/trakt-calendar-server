@@ -3,7 +3,7 @@ import ical, { ICalCategory, ICalEventClass, type ICalCalendar } from "ical-gene
 import dayjs from "dayjs"
 import { isExtendedShow, isExtendedMovie, type TranslatedShow, type TranslatedMovie } from "./cache"
 import { to_bigint, type TraktId } from "../services/trakt"
-import type { User } from "./db"
+import type { CalendarInfo, User } from "./db"
 import { packageInfo } from "../package"
 
 const COLOR_OLD = "#9e49c3"
@@ -28,10 +28,10 @@ interface ShowData {
     episode: string | null,
   }
   trakt_id: TraktId
+  info: CalendarInfo | null
 }
 
 
-const DEFAULT_SEQUENCE_NUMBER = 0
 
 function createShowEvent(calendar: ICalCalendar, data: ShowData, showCategory: ICalCategory): void {
   const event = calendar.createEvent({
@@ -39,7 +39,8 @@ function createShowEvent(calendar: ICalCalendar, data: ShowData, showCategory: I
     summary: `${data.show.title} S${data.episode.season.toString().padStart(2, "0")}E${data.episode.number.toString().padStart(2, "0")}`,
     description: data.episode.title,
     end: data.end,
-    sequence: DEFAULT_SEQUENCE_NUMBER
+    sequence: data.info?.sequence ?? 0,
+    stamp: data.info?.last_updated ?? new Date(),
   })
 
 
@@ -53,9 +54,6 @@ function createShowEvent(calendar: ICalCalendar, data: ShowData, showCategory: I
   if (data.images) {
     event.attachments(data.images)
   }
-
-  //TODO: set to the last data get state
-  // event.stamp()
 
   if (data.url) {
     event.url(data.url.toString())
@@ -77,6 +75,7 @@ interface MovieData {
   },
   trakt_id: TraktId,
   translated: string | null,
+  info: CalendarInfo | null
 }
 
 
@@ -85,7 +84,8 @@ function createMovieEvent(calendar: ICalCalendar, data: MovieData, movieCategory
     start: data.start,
     summary: data.movie.title,
     end: data.end,
-    sequence: DEFAULT_SEQUENCE_NUMBER
+    sequence: data.info?.sequence ?? 0,
+    stamp: data.info?.last_updated ?? new Date(),
   })
 
   event.uid(`trakt-movie-${data.trakt_id.toString()}`)
@@ -96,8 +96,6 @@ function createMovieEvent(calendar: ICalCalendar, data: MovieData, movieCategory
     event.attachments(data.images)
   }
 
-  //TODO: set to the last data get state
-  // event.stamp()
 
   if (data.url) {
     event.url(data.url.toString())
@@ -244,6 +242,7 @@ export function generateCalendar(shows: TranslatedShow[], movies: TranslatedMovi
           episode: hasTranslation("title", show.original.episode, translations?.episode ?? null) ? language : null,
           show: hasTranslation("title", show.original.show, translations?.show ?? null) ? language : null
         },
+        info: null,
         trakt_id
       }, showCategory)
     } else {
@@ -269,6 +268,7 @@ export function generateCalendar(shows: TranslatedShow[], movies: TranslatedMovi
           episode: hasTranslation("title", show.episode, translations?.episode ?? null) ? language : null,
           show: hasTranslation("title", show.show, translations?.show ?? null) ? language : null
         },
+        info: null,
         trakt_id
       }, showCategory)
 
@@ -304,6 +304,7 @@ export function generateCalendar(shows: TranslatedShow[], movies: TranslatedMovi
         url,
         movie: { title: translate("title", movie.original.movie, translation), },
         translated: hasTranslation("title", movie.original.movie, translation) ? language : null,
+        info: null,
         trakt_id
       }, movieCategory)
 
@@ -319,6 +320,7 @@ export function generateCalendar(shows: TranslatedShow[], movies: TranslatedMovi
         images: null,
         url: null, movie: { title: translate("title", movie.movie, translation), },
         translated: hasTranslation("title", movie.movie, translation) ? language : null,
+        info: null,
         trakt_id
       }, movieCategory)
 

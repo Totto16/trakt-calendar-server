@@ -2,10 +2,10 @@
 
 import { get, put } from "@vercel/blob";
 import { to_bigint, type EpisodeSummary, type EpisodeTranslations, type Movie, type MovieSummary, type MovieTranslations, type Show, type ShowSummary, type ShowTranslations, type TraktId, type TraktIdRaw } from "../services/trakt";
-import { prisma, type TraktType, type User } from "./db";
+import { prisma, type CalendarInfo, type TraktType, type User } from "./db";
 
 
-function getUserFilenames(user: User) {
+function getUserFilenames(user: User): { episodesFile: string, moviesFile: string } {
     return {
         episodesFile: `users/by_id/${user.user_id.toString()}/episodes.json`,
         moviesFile: `users/by_id/${user.user_id.toString()}/movies.json`,
@@ -43,6 +43,38 @@ async function markAsChangedCache(trakt_id: TraktId): Promise<void> {
     ])
 }
 
+async function updateCalendarInfoOnChange(trakt_id: TraktId) {
+
+    // NOTE: not using upsert on purpose
+
+    await prisma.$transaction(async (tx) => {
+        const info: CalendarInfo | null = await tx.calendarInfo.findUnique({ where: { trakt_id } })
+        if (info == null) {
+            return await prisma.calendarInfo.create({
+                data: {
+                    trakt_id,
+                    sequence: 0,
+                }
+            })
+        }
+
+        return await prisma.calendarInfo.update({
+            where: {
+                trakt_id
+            },
+            data: {
+                sequence: info.sequence + 1,
+                last_updated: new Date()
+            }
+        })
+
+
+    });
+
+
+
+}
+
 async function updateArrayBlob<T>(pathname: string, array: T[], idFn: (entry: T) => TraktIdRaw | null | undefined): Promise<UpdateStats> {
     const previous = await getJSONBlobOr<T[]>(pathname, [])
 
@@ -50,7 +82,8 @@ async function updateArrayBlob<T>(pathname: string, array: T[], idFn: (entry: T)
     const ids: Set<TraktId> = new Set<TraktId>()
 
     const dataMap: Map<TraktId, T> = new Map<TraktId, T>()
-    const changed: Set<TraktId> = new Set<TraktId>()
+    const changedEntries: Set<TraktId> = new Set<TraktId>()
+    const newEntries: Set<TraktId> = new Set<TraktId>()
 
     function isTheSame(a: T, b: T): boolean {
         //TODO: use a better method then json stringify
@@ -70,24 +103,44 @@ async function updateArrayBlob<T>(pathname: string, array: T[], idFn: (entry: T)
             newData.push(data)
             dataMap.set(id, data)
             ids.add(id)
+
+            if (!prev) {
+                newEntries.add(id)
+            }
         } else {
             if (prev) {
                 const b = dataMap.get(id);
                 if (b && !isTheSame(data, b)) {
-                    changed.add(id)
+                    changedEntries.add(id)
                 }
+
+                newEntries.delete(id)
             }
         }
     }
 
-    //mark all data in changed as needs update in the cache
-    await Promise.all([...changed].map((id) => markAsChangedCache(id)))
+    // mark all data in changed as needs update in the cache and also update the changed data properties
+    await Promise.all([...[...changedEntries].map(async (id): Promise<void> => {
+        await Promise.all([
+            markAsChangedCache(id),
+            updateCalendarInfoOnChange(id),
+        ])
+    }), ...[...newEntries].map(async (trakt_id): Promise<void> => {
+        await prisma.calendarInfo.create({
+            data: {
+                trakt_id,
+                sequence: 0,
+            }
+        })
+    })])
+
+
 
     const _result = await put(pathname, JSON.stringify(newData), { access: "private", allowOverwrite: true, contentType: 'application/json', })
 
     const addedAmount = newData.length - previous.length;
 
-    return { new: addedAmount, changed: changed.size, }
+    return { new: addedAmount, changed: changedEntries.size, }
 
 }
 
