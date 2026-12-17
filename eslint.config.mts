@@ -24,7 +24,7 @@ export default defineConfig([
 		},
 	},
 	{
-		ignores: ['dist/', 'node_modules', 'src/generated/', 'package.ts'],
+		ignores: ['dist/', 'node_modules', 'src/generated/', 'package.ts', '.vercel/'],
 	},
 	{
 		rules: {

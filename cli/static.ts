@@ -46,9 +46,17 @@ export interface State {
 	replaceState: ReplaceState;
 }
 
+function removeFirst(dir: string): string {
+	const all = dir.split('/');
+
+	all.shift();
+
+	return path.join(...all);
+}
+
 async function moveFiles(state: State, sub_path: string | null): Promise<void> {
 	const originDir = sub_path ? path.join(state.rootDir, sub_path) : state.rootDir;
-	const destFolder = sub_path ? path.join(state.rootDir, 'dist', sub_path) : path.join(state.rootDir, 'dist');
+	const destFolder = sub_path ? path.join(state.rootDir, 'dist', removeFirst(sub_path)) : path.join(state.rootDir, 'dist');
 
 	const files = (await readdir(originDir)).filter((file) => file.endsWith('.html') || file.endsWith('.css'));
 
