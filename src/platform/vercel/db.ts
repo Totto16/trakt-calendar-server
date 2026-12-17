@@ -1,17 +1,16 @@
-import { config } from 'dotenv'
-import { PrismaNeon } from '@prisma/adapter-neon'
-import { PrismaClient } from '@generated/prisma/client'
+import { config } from 'dotenv';
+import { PrismaNeon } from '@prisma/adapter-neon';
+import { PrismaClient } from '@generated/prisma/client';
 
-config({ path: ['.env.local', '.env'], quiet: true })
+config({ path: ['.env.local', '.env'], quiet: true });
 
 const adapter = new PrismaNeon({
-    connectionString: process.env.DATABASE_URL,
-})
+	connectionString: process.env.DATABASE_URL,
+});
 
-export const prisma = new PrismaClient({ adapter })
+export const prisma = new PrismaClient({ adapter });
 
-
-export { type User, type AuthState, type TraktCache, type TraktEpisodeMap, type TraktTranslateCache, type CalendarInfo, TraktType } from '@generated/prisma/client'
+export { type User, type AuthState, type TraktCache, type TraktEpisodeMap, type TraktTranslateCache, type CalendarInfo, TraktType } from '@generated/prisma/client';
 //TODO: maybe use neon auth
 /* import { createNeonAuth } from '@neondatabase/auth/next/server';
 

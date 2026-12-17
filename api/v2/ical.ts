@@ -1,89 +1,85 @@
-// api/ical.ts
-import { prisma } from "@platform/db";
-import { DEFAULT_LANGUAGE, generateCalendar } from '@utils/ical'
-import { getAllEntries } from '@utils/blob'
-import type { VercelRequest, VercelResponse } from "@vercel/node";
+// api/v2/ical.ts
+import { prisma } from '@platform/db';
+import { DEFAULT_LANGUAGE, generateCalendar } from '@utils/ical';
+import { getAllEntries } from '@utils/blob';
+import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { refreshDataForUser } from '@utils/fetch';
 import { isValidLanguage } from '@services/trakt';
 import { extendEntries } from '@utils/cache';
 import { initializeGlobals } from '@utils/globals';
 
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<VercelResponse> {
+	const startTime = new Date();
 
-  const startTime = new Date()
+	try {
+		const { secret, user_id, force: force_raw, language: language_raw } = req.query;
 
-  try {
-    const { secret, user_id, force: force_raw, language: language_raw } = req.query
+		if (!secret || typeof secret !== 'string') {
+			return res.status(400).send('Missing or invalid secret');
+		}
 
-    if (!secret || typeof secret !== 'string') {
-      return res.status(400).send('Missing or invalid secret')
-    }
+		if (!user_id || (typeof user_id !== 'string' && typeof user_id !== 'number')) {
+			return res.status(400).send('Missing or invalid id');
+		}
 
-    if (!user_id || (typeof user_id !== 'string' && typeof user_id !== 'number')) {
-      return res.status(400).send('Missing or invalid id')
-    }
+		if (language_raw && typeof language_raw !== 'string') {
+			return res.status(400).send('Invalid days parameter');
+		}
 
-    if (language_raw && typeof language_raw !== 'string') {
-      return res.status(400).send('Invalid days parameter')
-    }
+		// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+		const language = language_raw ?? DEFAULT_LANGUAGE;
 
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-    const language = language_raw ?? DEFAULT_LANGUAGE;
+		if (!isValidLanguage(language)) {
+			return res.status(400).send('Invalid language parameter');
+		}
 
-    if (!isValidLanguage(language)) {
-      return res.status(400).send('Invalid language parameter')
-    }
+		const idNum = Number(user_id);
+		if (Number.isNaN(idNum) || idNum <= 0) {
+			return res.status(400).send('Invalid id parameter');
+		}
 
-    const idNum = Number(user_id)
-    if (Number.isNaN(idNum) || idNum <= 0) {
-      return res.status(400).send('Invalid id parameter')
-    }
+		initializeGlobals();
 
-    initializeGlobals()
+		const user = await prisma.user.findUnique({
+			where: {
+				user_id: idNum,
+				secret,
+			},
+		});
 
-    const user = await prisma.user.findUnique({
-      where: {
-        user_id: idNum,
-        secret,
-      }
-    })
+		if (user == null) {
+			return res.status(401).send('Invalid credentials');
+		}
 
-    if (user == null) {
-      return res.status(401).send('Invalid credentials')
-    }
+		const force = !!force_raw;
 
-    const force = !!force_raw;
+		if (force) {
+			const { days = '30' } = req.query;
 
-    if (force) {
+			const daysNum = Number(days);
+			if (Number.isNaN(daysNum) || daysNum <= 0) {
+				return res.status(400).send('Invalid days parameter');
+			}
 
-      const { days = '30' } = req.query
+			await refreshDataForUser(user, daysNum, force_raw === 'refresh_token');
+		}
 
-      const daysNum = Number(days)
-      if (Number.isNaN(daysNum) || daysNum <= 0) {
-        return res.status(400).send('Invalid days parameter')
-      }
+		const [originalShows, originalMovies] = await getAllEntries(user);
 
+		const [shows, movies] = await extendEntries(originalShows, originalMovies, { language, start: startTime, runtime: { range: 'sec', amount: maxDuration } });
 
-      await refreshDataForUser(user, daysNum, force_raw === "refresh_token")
-    }
+		const ics = generateCalendar(shows, movies, { language, user });
 
-    const [originalShows, originalMovies] = await getAllEntries(user)
+		res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
+		res.setHeader('Cache-Control', 'public, max-age=3600');
 
-    const [shows, movies] = await extendEntries(originalShows, originalMovies, { language, start: startTime, runtime: { range: "sec", amount: maxDuration } })
-
-    const ics = generateCalendar(shows, movies, { language, user })
-
-    res.setHeader('Content-Type', 'text/calendar; charset=utf-8')
-    res.setHeader('Cache-Control', 'public, max-age=3600')
-
-    return res.status(200).send(ics)
-  } catch (err: unknown) {
-    console.error(err)
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/restrict-template-expressions
-    res.setHeader('X-ERROR', `${err as any}`)
-    return res.status(500).send('Internal Server Error')
-  }
+		return res.status(200).send(ics);
+	} catch (err: unknown) {
+		console.error(err);
+		// eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/restrict-template-expressions
+		res.setHeader('X-ERROR', `${err as any}`);
+		return res.status(500).send('Internal Server Error');
+	}
 }
-
 
 export const maxDuration = 300; // This function can run for a maximum of 300 seconds

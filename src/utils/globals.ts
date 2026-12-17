@@ -1,22 +1,19 @@
-
-
-
 interface TraktStats {
-    errors: number
-    get: number
-    post: number
+	errors: number;
+	get: number;
+	post: number;
 }
 
 interface HttpStats {
-    trakt: TraktStats
+	trakt: TraktStats;
 }
 
 export interface GlobalStats {
-    http: HttpStats
+	http: HttpStats;
 }
 
-export const global_stats: GlobalStats = { http: { trakt: { errors: 0, get: 0, post: 0 } } }
+export const global_stats: GlobalStats = { http: { trakt: { errors: 0, get: 0, post: 0 } } };
 
 export function initializeGlobals(): void {
-    global_stats.http = { trakt: { errors: 0, get: 0, post: 0 } }
+	global_stats.http = { trakt: { errors: 0, get: 0, post: 0 } };
 }
